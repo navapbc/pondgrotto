@@ -6,6 +6,12 @@
 
 # architecture
 
+A `Grotto` is a lakehouse. It holds multiple lakes. It holds a directory that contains locks.
+
+A `Lake` represents a single DuckLake lake. Each lake maintains data in two directories:
+
+* A catalog directory, where catalogs are stored. This wants to be EFS or similar.
+* A data directory, which can be on S3 Files and, eventually, direct to S3.
 
 
 # additional reading
