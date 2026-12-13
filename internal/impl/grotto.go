@@ -1,4 +1,4 @@
-package grotto
+package impl
 
 import (
 	"database/sql"
@@ -9,14 +9,7 @@ import (
 	"github.com/navapbc/pondgrotto/internal/util"
 )
 
-// Only allow one grotto per application/memory space
-// var singleton *Grotto
-
 func New(cfg grotto.Config) *Grotto {
-	// if singleton != nil {
-	// 	return singleton
-	// }
-
 	g := &Grotto{
 		port:       cfg.Port,
 		token:      uuid.NewV4().String(),
@@ -24,8 +17,6 @@ func New(cfg grotto.Config) *Grotto {
 		catalogDir: cfg.CatalogDir,
 		dataDir:    cfg.DataDir,
 	}
-	// singleton = g
-	// return singleton
 	return g
 }
 

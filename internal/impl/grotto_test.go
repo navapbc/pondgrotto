@@ -1,4 +1,4 @@
-package grotto
+package impl
 
 import (
 	"testing"

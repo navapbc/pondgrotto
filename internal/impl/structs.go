@@ -1,4 +1,4 @@
-package grotto
+package impl
 
 import (
 	"database/sql"
@@ -6,16 +6,14 @@ import (
 	"os"
 )
 
-// GrottoPond
+// PondGrotto
 // The interface keeps users honest.
 // Given what we have to manage, we don't want them
 // directly manipulating the struct.
-type GrottoPond interface {
+type PondGrotto interface {
 	Build() error
 	Teardown() error
 	GetLake(string) (*Lake, error)
-	// Query(string) (*sql.Rows, error)
-	// QueryRow(string) *sql.Row
 }
 
 // Grotto
