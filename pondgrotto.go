@@ -1,10 +1,10 @@
 package pondgrotto
 
 import (
+	g "github.com/navapbc/pondgrotto/grotto"
 	"github.com/navapbc/pondgrotto/internal/grotto"
-	"github.com/navapbc/pondgrotto/models"
 )
 
-func New(cfg models.Config) grotto.GrottoPond {
+func New(cfg g.Config) grotto.GrottoPond {
 	return grotto.New(cfg)
 }

@@ -1,4 +1,4 @@
-package models
+package grotto
 
 import "log/slog"
 

@@ -3,8 +3,8 @@ package grotto
 import (
 	"testing"
 
+	"github.com/navapbc/pondgrotto/grotto"
 	"github.com/navapbc/pondgrotto/internal/testsupport"
-	"github.com/navapbc/pondgrotto/models"
 	"github.com/neilotoole/slogt"
 	"github.com/stretchr/testify/assert"
 )
@@ -12,7 +12,7 @@ import (
 func TestExecCreateTable(t *testing.T) {
 	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
 	log := slogt.New(t, slogt.JSON())
-	cfg := models.Config{
+	cfg := grotto.Config{
 		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],
@@ -48,7 +48,7 @@ func TestExecCreateTable(t *testing.T) {
 func TestExecInsert(t *testing.T) {
 	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
 	log := slogt.New(t, slogt.JSON())
-	cfg := models.Config{
+	cfg := grotto.Config{
 		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],

@@ -5,14 +5,14 @@ import (
 	"uuid"
 
 	_ "github.com/duckdb/duckdb-go/v2"
+	"github.com/navapbc/pondgrotto/grotto"
 	"github.com/navapbc/pondgrotto/internal/util"
-	"github.com/navapbc/pondgrotto/models"
 )
 
 // Only allow one grotto per application/memory space
 // var singleton *Grotto
 
-func New(cfg models.Config) *Grotto {
+func New(cfg grotto.Config) *Grotto {
 	// if singleton != nil {
 	// 	return singleton
 	// }
