@@ -3,15 +3,15 @@ package pondgrotto
 import (
 	"testing"
 
-	"github.com/navapbc/pondgrotto/internal/grotto"
 	"github.com/navapbc/pondgrotto/internal/testsupport"
+	"github.com/navapbc/pondgrotto/models"
 	"github.com/neilotoole/slogt"
 )
 
 func TestPondGrotto(t *testing.T) {
 	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
 	log := slogt.New(t)
-	cfg := grotto.Config{
+	cfg := models.Config{
 		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],
@@ -30,7 +30,7 @@ func TestBuildLake(t *testing.T) {
 	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
 	log := slogt.New(t, slogt.JSON())
 
-	cfg := grotto.Config{
+	cfg := models.Config{
 		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],

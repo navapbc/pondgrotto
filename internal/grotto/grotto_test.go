@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/navapbc/pondgrotto/internal/testsupport"
+	"github.com/navapbc/pondgrotto/models"
 	"github.com/neilotoole/slogt"
 	"github.com/stretchr/testify/assert"
 )
@@ -11,7 +12,7 @@ import (
 func TestBuildSucceeds(t *testing.T) {
 	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
 	log := slogt.New(t, slogt.JSON())
-	cfg := Config{
+	cfg := models.Config{
 		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],
