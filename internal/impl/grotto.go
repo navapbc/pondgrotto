@@ -11,7 +11,6 @@ import (
 
 func New(cfg grotto.Config) *Grotto {
 	g := &Grotto{
-		port:       cfg.Port,
 		token:      uuid.NewV4().String(),
 		lockDir:    cfg.LockDir,
 		catalogDir: cfg.CatalogDir,

@@ -12,7 +12,6 @@ func TestPondGrotto(t *testing.T) {
 	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
 	log := slogt.New(t)
 	cfg := grotto.Config{
-		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],
 		DataDir:    temps["data"],
@@ -31,7 +30,6 @@ func TestBuildLake(t *testing.T) {
 	log := slogt.New(t, slogt.JSON())
 
 	cfg := grotto.Config{
-		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],
 		DataDir:    temps["data"],

@@ -55,3 +55,10 @@ func (lake *Lake) Use() error {
 	}))
 	return err
 }
+
+func (lake *Lake) Release() error {
+	_, err := lake.Exec(util.Replace(use_stmt, map[string]string{
+		"lake": "memory",
+	}))
+	return err
+}

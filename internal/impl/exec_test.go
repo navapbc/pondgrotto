@@ -13,7 +13,6 @@ func TestExecCreateTable(t *testing.T) {
 	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
 	log := slogt.New(t, slogt.JSON())
 	cfg := grotto.Config{
-		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],
 		DataDir:    temps["data"],
@@ -49,7 +48,6 @@ func TestExecInsert(t *testing.T) {
 	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
 	log := slogt.New(t, slogt.JSON())
 	cfg := grotto.Config{
-		Port:       12345,
 		LockDir:    temps["lock"],
 		CatalogDir: temps["cat"],
 		DataDir:    temps["data"],
