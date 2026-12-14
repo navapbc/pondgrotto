@@ -19,6 +19,10 @@ const use_stmt string = `
 	USE {{lake}};
 `
 
+const detach_stmt string = `
+	DETACH {{lake}};
+`
+
 func (g *Grotto) GetLake(name string) (*Lake, error) {
 	// Is this a pre-existing lake? If so, return it.
 	if lake, ok := g.lakes[name]; ok {
@@ -64,6 +68,12 @@ func (lake *Lake) Use() error {
 func (lake *Lake) Release() error {
 	_, err := lake.Exec(util.Replace(use_stmt, map[string]string{
 		"lake": "memory",
+	}))
+	if err != nil {
+		return err
+	}
+	_, err = lake.Exec(util.Replace(detach_stmt, map[string]string{
+		"lake": lake.name,
 	}))
 	return err
 }
