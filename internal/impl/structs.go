@@ -22,7 +22,10 @@ type PondGrotto interface {
 type Grotto struct {
 	// internal port Quack is served on
 	port int
+	// are we quacking?
+	isQuacking bool
 	// pointer for the in-memory DB
+	// This is where we hang the quack server
 	db *sql.DB
 	// an internal, shared secret for the quack instance
 	token string
@@ -40,6 +43,9 @@ type Grotto struct {
 
 type Lake struct {
 	name string
+	// Lakes carry a DB as well.
+	// This is where we attach sessions to the quack server
+	db *sql.DB
 	// the parent grotto
 	grotto *Grotto
 	// lockfile locker

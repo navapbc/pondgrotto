@@ -1,17 +1,17 @@
 package impl
 
-import "database/sql"
+import (
+	"database/sql"
 
-func (lake *Lake) Exec(stmt string, args ...any) (sql.Result, error) {
-	err := lake.Lock()
+	"github.com/navapbc/pondgrotto/grotto"
+)
+
+func (lake *Lake) Exec(stmt string, params ...grotto.Param) (sql.Result, error) {
+	subst, err := grotto.Subst(stmt, params)
 	if err != nil {
 		return nil, err
 	}
-	res, err := lake.grotto.db.Exec(stmt, args...)
-	if err != nil {
-		return nil, err
-	}
-	err = lake.Unlock()
+	res, err := lake.db.Exec(subst)
 	if err != nil {
 		return nil, err
 	}

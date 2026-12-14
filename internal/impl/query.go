@@ -1,35 +1,31 @@
 package impl
 
-import "database/sql"
+import (
+	"database/sql"
 
-func (lake *Lake) Query(stmt string, args ...any) (*sql.Rows, error) {
-	err := lake.Lock()
+	"github.com/navapbc/pondgrotto/grotto"
+)
+
+func (lake *Lake) Query(stmt string, params ...grotto.Param) (*sql.Rows, error) {
+	subst, err := grotto.Subst(stmt, params)
 	if err != nil {
 		return nil, err
 	}
-	res, err := lake.grotto.db.Query(stmt, args...)
-	if err != nil {
-		return nil, err
-	}
-	err = lake.Unlock()
+	res, err := lake.db.Query(subst)
 	if err != nil {
 		return nil, err
 	}
 	return res, nil
 }
 
-func (lake *Lake) QueryRow(stmt string, args ...any) (*sql.Row, error) {
-	err := lake.Lock()
+func (lake *Lake) QueryRow(stmt string, params ...grotto.Param) (*sql.Row, error) {
+	subst, err := grotto.Subst(stmt, params)
 	if err != nil {
 		return nil, err
 	}
-	row := lake.grotto.db.QueryRow(stmt, args...)
+	row := lake.db.QueryRow(subst)
 	if row.Err() != nil {
 		return nil, row.Err()
-	}
-	err = lake.Unlock()
-	if err != nil {
-		return nil, err
 	}
 	return row, nil
 }

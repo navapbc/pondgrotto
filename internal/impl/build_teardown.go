@@ -2,6 +2,7 @@ package impl
 
 import (
 	"database/sql"
+	"strconv"
 	"uuid"
 
 	_ "github.com/duckdb/duckdb-go/v2"
@@ -10,7 +11,11 @@ import (
 )
 
 func New(cfg grotto.Config) *Grotto {
+	if cfg.Port < 1024 {
+		cfg.Port = 9494
+	}
 	g := &Grotto{
+		port:       cfg.Port,
 		token:      uuid.NewV4().String(),
 		lockDir:    cfg.LockDir,
 		catalogDir: cfg.CatalogDir,
@@ -44,10 +49,49 @@ func (g *Grotto) Build() error {
 	}
 	g.db = db
 
+	// If a port is not defined, then use 9494
+	err = g.QuackStart()
+
+	return nil
+}
+
+const quack_start_stmt = `
+CALL quack_serve('quack:localhost:{{port}}', token='{{token}}')
+`
+
+func (g *Grotto) QuackStart() error {
+	// Once we build a pondgrotto, we need to launch a quack server.
+	_, err := g.db.Exec(util.Replace(quack_start_stmt, map[string]string{
+		"port":  strconv.Itoa(g.port),
+		"token": g.token,
+	}))
+	if err != nil {
+		return err
+	}
+	g.isQuacking = true
+	return nil
+}
+
+const quack_stop_stmt = `
+CALL quack_stop('quack:localhost:{{port}}')
+`
+
+func (g *Grotto) QuackStop() error {
+	// Once we build a pondgrotto, we need to launch a quack server.
+	_, err := g.db.Exec(util.Replace(quack_stop_stmt, map[string]string{
+		"port": strconv.Itoa(g.port),
+	}))
+	if err != nil {
+		return err
+	}
+	g.isQuacking = false
 	return nil
 }
 
 func (g *Grotto) Teardown() error {
+	if g.isQuacking {
+		g.QuackStop()
+	}
 	// if the db is nil, we don't need to close it
 	if g.db != nil {
 		err := g.db.Close()
@@ -55,21 +99,4 @@ func (g *Grotto) Teardown() error {
 	}
 	g.lakes = nil
 	return nil
-}
-
-func (g *Grotto) log(lvl logLevel, msg string, args ...any) {
-	if g.logger != nil {
-		switch lvl {
-		case _debug:
-			g.logger.Debug("pondgrotto: "+msg, args...)
-		case _info:
-			g.logger.Info("pondgrotto: "+msg, args...)
-		case _warn:
-			g.logger.Warn("pondgrotto: "+msg, args...)
-		case _error:
-			g.logger.Error("pondgrotto: "+msg, args...)
-		default:
-			g.logger.Debug("pondgrotto: "+msg, args...)
-		}
-	}
 }
