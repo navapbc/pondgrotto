@@ -50,6 +50,10 @@ func (g *Grotto) GetLake(name string) (*Lake, error) {
 	return lake, nil
 }
 
+func (lake *Lake) Name() string {
+	return lake.name
+}
+
 func (lake *Lake) Use() error {
 	_, err := lake.Exec(util.Replace(use_stmt, map[string]string{
 		"lake": lake.name,
