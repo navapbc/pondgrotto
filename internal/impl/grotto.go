@@ -15,6 +15,7 @@ func New(cfg grotto.Config) *Grotto {
 		lockDir:    cfg.LockDir,
 		catalogDir: cfg.CatalogDir,
 		dataDir:    cfg.DataDir,
+		logger:     cfg.Logger,
 	}
 	return g
 }

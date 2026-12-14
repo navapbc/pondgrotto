@@ -4,6 +4,7 @@ import (
 	"os"
 	"path"
 	"syscall"
+	"time"
 )
 
 const lockfile = "grottolock"
@@ -42,12 +43,32 @@ func (lake *Lake) Lock() error {
 	return nil
 }
 
-func (lake *Lake) Unlock() error {
-	err := syscall.Flock(int(lake.lockFile.Fd()), syscall.LOCK_UN)
+func (lake *Lake) LockWithTimeout(s time.Duration) error {
+	// Acquire an exclusive lock (blocks until available)
+	// Use syscall.LOCK_EX|syscall.LOCK_NB for non-blocking
+	err := syscall.Flock(int(lake.lockFile.Fd()), syscall.LOCK_EX)
 	if err != nil {
-		lake.grotto.log(_error, "unable to unlock file: %v", err)
+		lake.grotto.log(_error, "unable to lock file: %v", err)
 		return err
 	}
-	lake.isLocked = false
+	lake.isLocked = true
+	// After the timeout passes, try and unlock.
+	// If the lake is still locked, it will unlock.
+	defer func() {
+		time.Sleep(s)
+		lake.Unlock()
+	}()
+	return nil
+}
+
+func (lake *Lake) Unlock() error {
+	if lake.isLocked {
+		err := syscall.Flock(int(lake.lockFile.Fd()), syscall.LOCK_UN)
+		if err != nil {
+			lake.grotto.log(_error, "unable to unlock file: %v", err)
+			return err
+		}
+		lake.isLocked = false
+	}
 	return nil
 }

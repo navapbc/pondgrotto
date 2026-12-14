@@ -1,3 +1,4 @@
+*.ducklake*
 *.duckdb*
 *.db*
 *.wal

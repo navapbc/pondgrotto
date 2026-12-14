@@ -34,6 +34,7 @@ func (g *Grotto) GetLake(name string) (*Lake, error) {
 
 	// Create a lockfile so it can be used
 	lake.CreateLockfile()
+	g.log(_debug, "created lockfile")
 
 	// Attach the DuckLake. Don't use it yet.
 	// This will now be persistent for the life of the app.
