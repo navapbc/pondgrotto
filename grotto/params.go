@@ -105,16 +105,15 @@ func (p *Param) ToSql() (string, error) {
 		// We want the quotes; e.g. $$"hi"$$
 		return fmt.Sprintf("%s", Tag(p.Value.(string))), nil
 	case JSON:
-		raw := ""
 		v, ok := p.Value.(string)
 		if ok {
-			raw = Tag(v)
+			return Tag(v) + "::JSON", nil
 		}
 		w, ok := p.Value.([]byte)
 		if ok {
-			raw = Tag(string(w))
+			return Tag(string(w)) + "::JSON", nil
 		}
-		return fmt.Sprintf("%s", raw), nil
+		return "nope", fmt.Errorf("no conversion for json %s", p.Value)
 	case Datetime, Timestamp:
 		return fmt.Sprintf("'%s'", p.Value.(time.Time)), nil
 	}

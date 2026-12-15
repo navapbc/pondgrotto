@@ -3,6 +3,8 @@ package impl
 import (
 	"database/sql"
 
+	_ "github.com/duckdb/duckdb-go/v2"
+
 	"github.com/navapbc/pondgrotto/grotto"
 )
 
@@ -23,6 +25,9 @@ func (lake *Lake) QueryRow(stmt string, params ...grotto.Param) (*sql.Row, error
 	if err != nil {
 		return nil, err
 	}
+
+	lake.grotto.log(_debug, "queryrow", "stmt", stmt, "params", params, "subst", subst)
+
 	row := lake.db.QueryRow(subst)
 	if row.Err() != nil {
 		return nil, row.Err()
