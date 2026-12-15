@@ -10,4 +10,5 @@ type Config struct {
 	CatalogDir string
 	DataDir    string
 	Logger     *slog.Logger
+	Token      string
 }

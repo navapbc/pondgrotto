@@ -14,13 +14,24 @@ func New(cfg grotto.Config) *Grotto {
 	if cfg.Port < 1024 {
 		cfg.Port = 9494
 	}
+
+	// Multiple instances need the same token
+	// Otherwise, generate a random token.
+	var token string
+	if cfg.Token != "" {
+		token = cfg.Token
+	} else {
+		token = uuid.NewV4().String()
+	}
+
 	g := &Grotto{
 		port:       cfg.Port,
-		token:      uuid.NewV4().String(),
+		token:      token,
 		lockDir:    cfg.LockDir,
 		catalogDir: cfg.CatalogDir,
 		dataDir:    cfg.DataDir,
 		logger:     cfg.Logger,
+		lakes:      make(map[string]*Lake, 0),
 	}
 	return g
 }

@@ -23,6 +23,7 @@ func TestValidParams(t *testing.T) {
 		{JSON, `{"hi": 42}`, 0},
 		{JSON, `{"hi": ["hi", 42]}`, 0},
 		{JSON, []byte{34, 104, 105, 34}, 0},
+		{JSON, []string{"hi", "bye"}, 0},
 	}
 
 	for _, tt := range tests {

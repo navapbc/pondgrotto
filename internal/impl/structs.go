@@ -3,7 +3,6 @@ package impl
 import (
 	"database/sql"
 	"log/slog"
-	"os"
 )
 
 // PondGrotto
@@ -47,11 +46,8 @@ type Lake struct {
 	// This is where we attach sessions to the quack server
 	db *sql.DB
 	// the parent grotto
-	grotto *Grotto
-	// lockfile locker
-	lockFile     *os.File
-	isLocked     bool
-	SafeToDelete bool
+	grotto     *Grotto
+	isAttached bool
 }
 
 type logLevel int

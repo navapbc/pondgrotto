@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/araddon/dateparse"
@@ -67,18 +68,27 @@ func (p *Param) Validate() bool {
 		_, ok := p.Value.(string)
 		return ok
 	case JSON:
-		raw := make([]byte, 0)
-		v, ok := p.Value.(string)
-		if ok {
-			raw = []byte(v)
+		switch p.Value.(type) {
+		case nil:
+			return true
+		case []byte:
+			isValid := json.Valid(p.Value.([]byte))
+			return isValid
+		case string:
+			isValid := json.Valid([]byte(p.Value.(string)))
+			return isValid
+		case int, int32, int64, float64:
+			return true
+		case time.Time:
+			return true
+		case []string:
+			return true
+		case map[string]any:
+			return true
+		default:
+			return false
 		}
-		w, ok := p.Value.([]byte)
-		if ok {
-			raw = w
-		}
-		// Now, is it really JSON?
-		isValid := json.Valid(raw)
-		return isValid
+
 	case Datetime, Timestamp:
 		_, ok := p.Value.(time.Time)
 		if ok {
@@ -105,15 +115,41 @@ func (p *Param) ToSql() (string, error) {
 		// We want the quotes; e.g. $$"hi"$$
 		return fmt.Sprintf("%s", Tag(p.Value.(string))), nil
 	case JSON:
-		v, ok := p.Value.(string)
-		if ok {
-			return Tag(v) + "::JSON", nil
+		fmt.Println("JSON", p)
+		switch p.Value.(type) {
+		case nil:
+			return "null", nil
+		case string:
+			return Tag(p.Value.(string)) + "::JSON", nil
+		case []byte:
+			return Tag(string(p.Value.([]byte))) + "::JSON", nil
+		case int, int32, int64:
+			cast, ok := p.Value.(int64)
+			if !ok {
+				return "nope", fmt.Errorf("could not cast to int64 %d", p.Value)
+			}
+			return strconv.FormatInt(cast, 10), nil
+		case float64:
+			cast, ok := p.Value.(float64)
+			if !ok {
+				return "nope", fmt.Errorf("could not cast to float64 %f", p.Value)
+			}
+			return strconv.FormatFloat(cast, 'f', 8, 64), nil
+		case []string:
+			jb, err := json.Marshal(p.Value.([]string))
+			if err != nil {
+				return "nope", err
+			}
+			return Tag(string(jb)) + "::JSON", nil
+		case map[string]any:
+			jb, err := json.Marshal(p.Value.(map[string]any))
+			if err != nil {
+				return "nope", err
+			}
+			return Tag(string(jb)) + "::JSON", nil
+		default:
+			return "nope", fmt.Errorf("no conversion for json %s", p.Value)
 		}
-		w, ok := p.Value.([]byte)
-		if ok {
-			return Tag(string(w)) + "::JSON", nil
-		}
-		return "nope", fmt.Errorf("no conversion for json %s", p.Value)
 	case Datetime, Timestamp:
 		return fmt.Sprintf("'%s'", p.Value.(time.Time)), nil
 	}
@@ -124,7 +160,7 @@ func Subst(sql string, params []Param) (string, error) {
 	// Are all the params valid?
 	for _, p := range params {
 		if !p.Validate() {
-			return "", fmt.Errorf("could not validate %v", p.Value)
+			return "", fmt.Errorf("could not validate %v %q", p.Type, p.Value)
 		}
 	}
 
