@@ -1,11 +1,11 @@
-package grotto
+package util
 
 import (
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
-	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/araddon/dateparse"
@@ -14,7 +14,8 @@ import (
 type GrottoType int
 
 const (
-	Int32 GrottoType = iota
+	Int GrottoType = iota
+	Int32
 	Int64
 	String
 	JSON
@@ -23,9 +24,9 @@ const (
 )
 
 type Param struct {
-	Type     GrottoType
-	Value    any
-	Location int
+	Type  GrottoType
+	Value any
+	Name  string
 }
 
 // When running unit tests, this function wants to
@@ -46,67 +47,82 @@ func Tag(before string) string {
 	return "$" + tag + "$" + before + "$" + tag + "$"
 }
 
-func (p *Param) Validate() bool {
+func Validate(p Param) (bool, error) {
 	switch p.Type {
+	case Int:
+		_, ok := p.Value.(int)
+		if ok {
+			return ok, nil
+		} else {
+			return false, fmt.Errorf("could not validate int: %v", p.Value)
+		}
 	case Int32:
 		_, ok := p.Value.(int32)
 		if ok {
-			return ok
+			return ok, nil
 		} else {
 			_, ok := p.Value.(int)
-			return ok
+			return ok, nil
 		}
 	case Int64:
 		_, ok := p.Value.(int64)
 		if ok {
-			return ok
+			return ok, nil
 		} else {
 			_, ok := p.Value.(int)
-			return ok
+			return ok, nil
 		}
 	case String:
 		_, ok := p.Value.(string)
-		return ok
+		return ok, nil
 	case JSON:
 		switch p.Value.(type) {
 		case nil:
-			return true
+			return true, nil
 		case []byte:
 			isValid := json.Valid(p.Value.([]byte))
-			return isValid
+			if !isValid {
+				return false, fmt.Errorf("invalid json bytes: %s", p.Value)
+			}
+			return isValid, nil
 		case string:
 			isValid := json.Valid([]byte(p.Value.(string)))
-			return isValid
+			if !isValid {
+				return false, fmt.Errorf("invalid json string: %s", p.Value)
+			}
+			return isValid, nil
 		case int, int32, int64, float64:
-			return true
+			return true, nil
 		case time.Time:
-			return true
+			return true, nil
 		case []string:
-			return true
+			return true, nil
 		case map[string]any:
-			return true
+			return true, nil
 		default:
-			return false
+			return false, fmt.Errorf("validate JSON/default")
 		}
 
 	case Datetime, Timestamp:
 		_, ok := p.Value.(time.Time)
 		if ok {
-			return ok
+			return ok, nil
 		}
 		v, ok := p.Value.(string)
 		_, err := dateparse.ParseAny(v)
 		if err != nil {
-			return false
+			return false, fmt.Errorf("validate could not parse date")
 		}
-		return true
+		return true, nil
 	}
 
-	return false
+	return false, fmt.Errorf("validate fell through")
 }
 
-func (p *Param) ToSql() (string, error) {
+func ToSql(p Param) (string, error) {
 	switch p.Type {
+	case Int:
+		return fmt.Sprintf("%d", p.Value), nil
 	case Int32:
 		return fmt.Sprintf("%d", p.Value), nil
 	case Int64:
@@ -115,7 +131,6 @@ func (p *Param) ToSql() (string, error) {
 		// We want the quotes; e.g. $$"hi"$$
 		return fmt.Sprintf("%s", Tag(p.Value.(string))), nil
 	case JSON:
-		fmt.Println("JSON", p)
 		switch p.Value.(type) {
 		case nil:
 			return "null", nil
@@ -134,7 +149,7 @@ func (p *Param) ToSql() (string, error) {
 			if !ok {
 				return "nope", fmt.Errorf("could not cast to float64 %f", p.Value)
 			}
-			return strconv.FormatFloat(cast, 'f', 8, 64), nil
+			return strconv.FormatFloat(cast, 'f', -1, 64), nil
 		case []string:
 			jb, err := json.Marshal(p.Value.([]string))
 			if err != nil {
@@ -156,30 +171,43 @@ func (p *Param) ToSql() (string, error) {
 	return "nope", fmt.Errorf("no converstion to sql for %v", p)
 }
 
-func Subst(sql string, params []Param) (string, error) {
+func Subst(theSql string, params ...Param) (string, error) {
 	// Are all the params valid?
 	for _, p := range params {
-		if !p.Validate() {
-			return "", fmt.Errorf("could not validate %v %q", p.Type, p.Value)
+		ok, err := Validate(p)
+		if err != nil {
+			return "", err
+		}
+		if !ok {
+			return "", fmt.Errorf("could not validate %v %q %s", p.Type, p.Value, err)
 		}
 	}
-
-	// Now, substitute $1, $2 for each value.
+	// Do quoted locations first; these will be : (colon) prefixed.
 	for _, p := range params {
-		re := regexp.MustCompile(fmt.Sprintf("\\$%d", p.Location))
-		str, err := p.ToSql()
+		quoted, err := ToSql(p)
 		if err != nil {
 			return "nope", err
 		}
-		sql = replaceFirst(re, sql, str)
+		// sql = replaceFirst(re, sql, str)
+		theSql = strings.Replace(theSql, fmt.Sprintf(":%s", p.Name), quoted, -1)
 	}
-	return sql, nil
+	// Now, do mustaches; these are unquoted.
+	for _, p := range params {
+		theSql = strings.Replace(theSql,
+			fmt.Sprintf("{{%s}}", p.Name),
+			fmt.Sprintf("%v", p.Value),
+			-1,
+		)
+	}
+
+	return theSql, nil
 }
 
-func replaceFirst(re *regexp.Regexp, text string, repl string) string {
-	loc := re.FindStringIndex(text)
-	if loc == nil {
-		return text
-	}
-	return text[:loc[0]] + repl + text[loc[1]:]
-}
+// func replaceFirst(re *regexp.Regexp, text string, repl string) string {
+// 	loc := re.FindStringIndex(text)
+// 	if loc == nil {
+// 		return text
+// 	}
+// 	return text[:loc[0]] + repl + text[loc[1]:]
+
+// }

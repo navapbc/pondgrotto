@@ -1,4 +1,4 @@
-package testsupport
+package testing
 
 import (
 	"os"
@@ -13,7 +13,7 @@ func MakeTempDirs(dirs []string) map[string]string {
 			os.Getenv("HOME"),
 			".pondgrotto",
 			"tmp",
-			dir+"-"+uuid.NewV4().String())
+			dir+"-"+uuid.NewV7().String())
 		os.MkdirAll(path, 0755)
 		res[dir] = path
 	}

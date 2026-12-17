@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"testing"
 
-	sq "github.com/Masterminds/squirrel"
 	_ "github.com/duckdb/duckdb-go/v2"
 
 	"github.com/navapbc/pondgrotto/grotto"
@@ -55,9 +54,9 @@ func TestTableExists(t *testing.T) {
 
 	// Now, check the table exists
 	exists, err := checkExists(gg, grotto.Param{
-		Type:     grotto.String,
-		Value:    "schrodinger",
-		Location: 1,
+		Type:  grotto.String,
+		Value: "schrodinger",
+		Name:  "tableName",
 	})
 	if err != nil {
 		t.Error(err)
@@ -78,18 +77,19 @@ func checkExists(lake *Lake, params ...grotto.Param) (bool, error) {
 		lake.grotto.log(_debug, "maps", "map", m)
 	}
 
-	v := (sq.Select("count(*) > 0 AS exists").
-		From("duckdb_tables()").
-		Where(
-			sq.Eq{"table_name": ""},
-		)).PlaceholderFormat(sq.Dollar)
+	// v := (sq.Select("count(*) > 0 AS exists").
+	// 	From("duckdb_tables()").
+	// 	Where(
+	// 		sq.Eq{"table_name": ""},
+	// 	)).PlaceholderFormat(sq.Dollar)
 
-	sql, _, err := v.ToSql()
-	if err != nil {
-		return false, err
-	}
+	theQuery := `
+	SELECT count(*) as exists
+	FROM duckdb_tables()
+	WHERE table_name = :tableName
+	`
 
-	row, err := lake.QueryRow(sql, params...)
+	row, err := lake.QueryRow(theQuery, params...)
 	if err != nil {
 		lake.grotto.log(_debug, "row error", "error", err.Error())
 		return false, err
@@ -175,21 +175,11 @@ func TestQuerySubst(t *testing.T) {
 	}
 
 	for i := range 10 {
-		// sql, _, err := sq.
-		// 	Insert("event").
-		// 	Columns("cluster", "tags", "data").
-		// 	Values("", "", "").
-		// 	PlaceholderFormat(sq.Dollar).
-		// 	ToSql()
-		// if err != nil {
-		// 	t.Error(err)
-		// 	return
-		// }
 		sql := `INSERT INTO event (cluster, tags, "data") VALUES ($1, $2, $3)`
 		_, err = gg.Exec(sql,
-			grotto.Param{Type: grotto.String, Value: fmt.Sprintf("cluster-%d", i), Location: 1},
-			grotto.Param{Type: grotto.JSON, Value: fmt.Sprintf(`["v1", "tag-%d"]`, i), Location: 2},
-			grotto.Param{Type: grotto.JSON, Value: fmt.Sprintf(`{"counter": %d}`, i), Location: 3},
+			grotto.Param{Type: grotto.String, Value: fmt.Sprintf("cluster-%d", i), Name: "cluster"},
+			grotto.Param{Type: grotto.JSON, Value: fmt.Sprintf(`["v1", "tag-%d"]`, i), Name: "tags"},
+			grotto.Param{Type: grotto.JSON, Value: fmt.Sprintf(`{"counter": %d}`, i), Name: "data"},
 		)
 		if err != nil {
 			t.Error(err)
@@ -198,14 +188,15 @@ func TestQuerySubst(t *testing.T) {
 	}
 
 	for i := range 10 {
-		sql, _, err := sq.Select("*").From("event").Where(sq.Eq{"cluster": "$x"}).
-			PlaceholderFormat(sq.Dollar).
-			ToSql()
-		if err != nil {
-			t.Error(err)
-			return
-		}
-		row, err := gg.QueryRow(sql, grotto.Param{Type: grotto.String, Value: fmt.Sprintf("cluster-%d", i), Location: 1})
+		theQuery := `
+		SELECT * FROM event
+		WHERE cluster = :cluster
+		`
+		row, err := gg.QueryRow(theQuery,
+			grotto.Param{
+				Type:  grotto.String,
+				Value: fmt.Sprintf("cluster-%d", i),
+				Name:  "cluster"})
 		if err != nil {
 			t.Error(err)
 			return
@@ -224,12 +215,12 @@ func TestQuerySubst(t *testing.T) {
 	}
 
 	for i := range 10 {
-		sql := `SELECT * FROM event WHERE ("data"->'$.counter')::INT = $1 LIMIT 1`
+		sql := `SELECT * FROM event WHERE ("data"->'$.counter')::INT = :match LIMIT 1`
 		row, err := gg.QueryRow(sql,
 			grotto.Param{
-				Type:     grotto.Int64,
-				Value:    i,
-				Location: 1})
+				Type:  grotto.Int64,
+				Value: i,
+				Name:  "match"})
 		if err != nil {
 			t.Error(err)
 			return

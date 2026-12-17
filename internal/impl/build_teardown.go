@@ -1,8 +1,11 @@
 package impl
 
 import (
+	"context"
 	"database/sql"
+	"log/slog"
 	"strconv"
+	"sync"
 	"uuid"
 
 	_ "github.com/duckdb/duckdb-go/v2"
@@ -10,11 +13,13 @@ import (
 	"github.com/navapbc/pondgrotto/internal/util"
 )
 
+var TheGrotto *Grotto
+var theOneGrotto sync.Once
+
 func New(cfg grotto.Config) *Grotto {
 	if cfg.Port < 1024 {
 		cfg.Port = 9494
 	}
-
 	// Multiple instances need the same token
 	// Otherwise, generate a random token.
 	var token string
@@ -23,20 +28,48 @@ func New(cfg grotto.Config) *Grotto {
 	} else {
 		token = uuid.NewV4().String()
 	}
+	var g *Grotto
 
-	g := &Grotto{
-		port:       cfg.Port,
-		token:      token,
-		lockDir:    cfg.LockDir,
-		catalogDir: cfg.CatalogDir,
-		dataDir:    cfg.DataDir,
-		logger:     cfg.Logger,
-		lakes:      make(map[string]*Lake, 0),
+	theOneGrotto.Do(func() {
+		// create a db to hang connections off of
+		db, err := sql.Open("duckdb", ":memory:")
+		if err != nil {
+			slog.Error("could not open in-memory db for grotto")
+			panic("grotto: " + g.uuid)
+		}
+		g = &Grotto{
+			uuid:       uuid.NewV7().String(),
+			port:       cfg.Port,
+			token:      token,
+			lockDir:    cfg.LockDir,
+			catalogDir: cfg.CatalogDir,
+			dataDir:    cfg.DataDir,
+			logger:     cfg.Logger,
+		}
+		g.db = db
+		ctx, cancel := context.WithCancel(context.Background())
+		g.ctx = ctx
+		g.cancel = cancel
+
+		TheGrotto = g
+		slog.Debug("new grotto", "uuid", g.uuid)
+	})
+
+	directories(g)
+
+	if !g.isQuacking {
+		g.sem.Lock()
+		err := g.QuackStart()
+		defer g.sem.Unlock()
+		if err != nil {
+			slog.Error("could not start quacking")
+			panic(err)
+		}
 	}
-	return g
+	return TheGrotto
 }
 
-func (g *Grotto) Build() error {
+func directories(g *Grotto) error {
 	// Make sure the data paths exist
 	ex, err := util.PathExists(g.catalogDir)
 	if err != nil || !ex {
@@ -52,17 +85,10 @@ func (g *Grotto) Build() error {
 	if err != nil || !ex {
 		return err
 	}
+	return nil
+}
 
-	// create a db to hang connections off of
-	db, err := sql.Open("duckdb", ":memory:")
-	if err != nil {
-		return err
-	}
-	g.db = db
-
-	// If a port is not defined, then use 9494
-	err = g.QuackStart()
-
+func (g *Grotto) Build() error {
 	return nil
 }
 
@@ -80,6 +106,7 @@ func (g *Grotto) QuackStart() error {
 		return err
 	}
 	g.isQuacking = true
+	g.logger.Info("started quacking", "uuid", g.uuid)
 	return nil
 }
 
@@ -88,26 +115,63 @@ CALL quack_stop('quack:localhost:{{port}}')
 `
 
 func (g *Grotto) QuackStop() error {
-	// Once we build a pondgrotto, we need to launch a quack server.
-	_, err := g.db.Exec(util.Replace(quack_stop_stmt, map[string]string{
-		"port": strconv.Itoa(g.port),
-	}))
-	if err != nil {
-		return err
+	if g.isQuacking {
+		// Once we build a pondgrotto, we need to launch a quack server.
+		_, err := g.db.ExecContext(context.Background(), util.Replace(quack_stop_stmt, map[string]string{
+			"port": strconv.Itoa(g.port),
+		}))
+		if err != nil {
+			return err
+		}
+		g.isQuacking = false
+		g.logger.Info("stopped quacking", "uuid", g.uuid)
 	}
-	g.isQuacking = false
 	return nil
 }
 
 func (g *Grotto) Teardown() error {
+	g.sem.Lock()
+	defer g.sem.Unlock()
+
+	g.lakes.Range(func(n any, l any) bool {
+		lake, ok := l.(*Lake)
+		if !ok {
+			slog.Error("could not unmarshal lake")
+			return false
+		}
+		if lake.db != nil {
+			slog.Debug("closing db for lake", "name", lake.name, "uuid", lake.uuid)
+			lake.cancel()
+			lake.db.Close()
+		}
+		return true
+	})
+
 	if g.isQuacking {
-		g.QuackStop()
+		err := g.QuackStop()
+		if err != nil {
+			slog.Error("could not stop quacking")
+			return err
+		}
+		slog.Debug("done quacking", "uuid", g.uuid)
 	}
+
 	// if the db is nil, we don't need to close it
 	if g.db != nil {
+		slog.Debug("closing grotto", "uuid", g.uuid)
+		g.cancel()
 		err := g.db.Close()
-		return err
+		if err != nil {
+			slog.Debug("could not close the grotto!")
+			return err
+		}
 	}
-	g.lakes = nil
+
+	g.lakes.Range(func(n any, l any) bool {
+		slog.Debug("deleting lake address", "name", n.(string), "uuid", l.(*Lake).uuid)
+		g.lakes.Delete(n)
+		return true
+	})
+
 	return nil
 }

@@ -45,7 +45,7 @@ func TestExecCreateTable(t *testing.T) {
 }
 
 func TestExecInsert(t *testing.T) {
-	temps := testsupport.MakeTempDirs([]string{"lock", "cat", "data"})
+	temps := testsupport.MakeTempDirs([]string{"cat", "data"})
 	log := slogt.New(t, slogt.JSON())
 	cfg := grotto.Config{
 		LockDir:    temps["lock"],
@@ -66,16 +66,67 @@ func TestExecInsert(t *testing.T) {
 		return
 	}
 	gichigami.Exec("CREATE TABLE IF NOT EXISTS schrodinger (cat TEXT);")
-	res, err := gichigami.Exec("INSERT INTO schrodinger (cat) VALUES ('alice'), ('bob')")
+	_, err = gichigami.Exec("INSERT INTO schrodinger (cat) VALUES ('alice'), ('bob')")
 	if err != nil {
 		t.Error(err)
 		return
 	}
-	rows, err := res.RowsAffected()
+
+	row, err := gichigami.QueryRow("select count(*) from schrodinger;")
+	var count int64
+	row.Scan(&count)
+
+	//testsupport.CleanupTempDirs(temps)
+	assert.Equal(t, count, int64(2))
+}
+
+func TestExecInsertSubst(t *testing.T) {
+	temps := testsupport.MakeTempDirs([]string{"cat", "data"})
+	log := slogt.New(t, slogt.JSON())
+	cfg := grotto.Config{
+		LockDir:    temps["lock"],
+		CatalogDir: temps["cat"],
+		DataDir:    temps["data"],
+		Logger:     log,
+	}
+	g := New(cfg)
+	err := g.Build()
 	if err != nil {
 		t.Error(err)
 		return
 	}
-	testsupport.CleanupTempDirs(temps)
-	assert.Equal(t, rows, int64(2))
+	defer g.Teardown()
+	gichigami, err := g.GetLake("gichigami")
+	if err != nil {
+		t.Error(err)
+		return
+	}
+	_, err = gichigami.Exec("CREATE TABLE IF NOT EXISTS {{table}} (cat TEXT);",
+		grotto.Param{
+			Type:  grotto.String,
+			Value: "phi",
+			Name:  "table",
+		})
+	if err != nil {
+		t.Error(err)
+		return
+	}
+	_, err = gichigami.Exec("INSERT INTO {{table}} (cat) VALUES ('alice'), ('bob')",
+		grotto.Param{
+			Type:  grotto.String,
+			Value: "phi",
+			Name:  "table",
+		})
+
+	row, err := gichigami.QueryRow("select count(*) from {{table}};",
+		grotto.Param{
+			Type:  grotto.String,
+			Value: "phi",
+			Name:  "table",
+		})
+	var count int64
+	row.Scan(&count)
+
+	//testsupport.CleanupTempDirs(temps)
+	assert.Equal(t, count, int64(2))
 }
