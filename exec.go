@@ -1,4 +1,4 @@
-package lake
+package grotto
 
 import (
 	"database/sql"

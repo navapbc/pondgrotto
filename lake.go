@@ -1,4 +1,4 @@
-package lake
+package grotto
 
 import (
 	"database/sql"
@@ -11,12 +11,12 @@ import (
 )
 
 type Lake struct {
-	cfg        Config
+	cfg        LakeConfig
 	db         *sql.DB
 	isAttached atomic.Bool
 }
 
-func Open(cfg Config) (*Lake, error) {
+func OpenLake(cfg LakeConfig) (*Lake, error) {
 	db, err := sql.Open("duckdb", ":memory:")
 	if err != nil {
 		return nil, err
@@ -48,7 +48,7 @@ const attach_quack_stmt string = `
 	);
 `
 
-const remote_lake_stmt string = `
+const remote_persistent_lake_stmt string = `
 	ATTACH IF NOT EXISTS 'ducklake:{{catalogDirectory}}/{{lake}}.ducklake' AS lake_{{lake}} (
 		DATA_PATH '{{dataDirectory}}'
 	)
@@ -81,7 +81,7 @@ func (lake *Lake) Attach() error {
 	}
 
 	// Finally, attach to the remote lake.
-	stmt, err = util.Subst(remote_lake_stmt,
+	stmt, err = util.Subst(remote_persistent_lake_stmt,
 		util.Param{Name: "catalogDirectory", Type: util.String, Value: lake.cfg.CatalogDirectory},
 		util.Param{Name: "dataDirectory", Type: util.String, Value: lake.cfg.DataDirectory},
 		util.Param{Name: "lake", Type: util.String, Value: lake.cfg.Name},

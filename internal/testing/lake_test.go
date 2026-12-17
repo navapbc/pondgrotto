@@ -19,21 +19,20 @@ func TestLake(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	slog.SetDefault(logger)
 
-	cfg := grotto.Config{
-		Token:            "mysterious-token",
-		Port:             9494,
-		CatalogDirectory: "/Users/jadudm/.grotto/catalog",
-		DataDirectory:    "/Users/jadudm/.grotto/data",
+	cfg := grotto.GrottoConfig{
+		Token:      "mysterious-token",
+		Port:       9494,
+		Persistent: false,
 	}
 	g, err := grotto.Open(cfg)
 	if err != nil {
 		t.Error(err)
 		return
 	}
-	gg, err := g.New("gichigimi")
-	e, err := g.New("erie")
+	gg, err := g.NewLake("gichigami")
+	e, err := g.NewLake("erie")
 	assert.Equal(t, "erie", e.Name())
-	assert.Equal(t, "gichigimi", gg.Name())
+	assert.Equal(t, "gichigami", gg.Name())
 
 	// Close everything.
 	g.Close()
@@ -45,11 +44,10 @@ func TestManyAttachDetach(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	slog.SetDefault(logger)
 
-	cfg := grotto.Config{
-		Token:            "mysterious-token",
-		Port:             9494,
-		CatalogDirectory: "~/.grotto/catalog",
-		DataDirectory:    "~/.grotto/data",
+	cfg := grotto.GrottoConfig{
+		Token:      "mysterious-token",
+		Port:       9494,
+		Persistent: false,
 	}
 	g, err := grotto.Open(cfg)
 	if err != nil {
@@ -63,7 +61,7 @@ func TestManyAttachDetach(t *testing.T) {
 	// to how many simultaneous connections can be sustained.
 	for range 20 {
 		name := cleanAlphanumeric(uuid.NewV7().String())
-		lk, err := g.New(name)
+		lk, err := g.NewLake(name)
 		if err != nil {
 			t.Error(err)
 			return
@@ -105,19 +103,18 @@ func TestInsert(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	slog.SetDefault(logger)
 
-	cfg := grotto.Config{
-		Token:            "mysterious-token",
-		Port:             9494,
-		CatalogDirectory: "/Users/jadudm/.grotto/catalog",
-		DataDirectory:    "/Users/jadudm/.grotto/data",
+	cfg := grotto.GrottoConfig{
+		Token:      "mysterious-token",
+		Port:       9494,
+		Persistent: false,
 	}
 	g, err := grotto.Open(cfg)
 	if err != nil {
 		t.Error(err)
 		return
 	}
-	gg, err := g.New("gichigimi")
-	assert.Equal(t, "gichigimi", gg.Name())
+	gg, err := g.NewLake("gichigami")
+	assert.Equal(t, "gichigami", gg.Name())
 
 	_, err = gg.Exec("CREATE TABLE IF NOT EXISTS puppers (name TEXT, color TEXT)")
 	if err != nil {

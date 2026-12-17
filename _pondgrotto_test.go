@@ -41,7 +41,7 @@ func TestBuildLake(t *testing.T) {
 		t.Error(err)
 		return
 	}
-	lake, err := pg.GetLake("gimigichi")
+	lake, err := pg.GetLake("gichigami")
 	if err != nil {
 		t.Error(err)
 		return
