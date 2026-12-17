@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 
 	_ "github.com/duckdb/duckdb-go/v2"
-	"github.com/navapbc/pondgrotto/internal/util"
+	"github.com/navapbc/pondgrotto/pkg/params"
 )
 
 type Quack struct {
@@ -51,9 +51,9 @@ func Open(cfg Config) (*Quack, error) {
 		q.ctx = ctx
 		q.cancel = cancel
 
-		stmt, err := util.Subst(quack_start_stmt,
-			util.Param{Name: "port", Type: util.Int, Value: q.cfg.Port},
-			util.Param{Name: "token", Type: util.String, Value: q.cfg.Token},
+		stmt, err := params.Subst(quack_start_stmt,
+			params.Param{Name: "port", Type: params.Int, Value: q.cfg.Port},
+			params.Param{Name: "token", Type: params.String, Value: q.cfg.Token},
 		)
 		if err != nil {
 			return nil, errors.New("could not configure quack server")

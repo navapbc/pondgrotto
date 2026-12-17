@@ -1,4 +1,4 @@
-package util
+package params
 
 import (
 	"testing"

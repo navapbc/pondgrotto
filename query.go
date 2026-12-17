@@ -6,11 +6,11 @@ import (
 
 	_ "github.com/duckdb/duckdb-go/v2"
 
-	"github.com/navapbc/pondgrotto/internal/util"
+	"github.com/navapbc/pondgrotto/pkg/params"
 )
 
-func (lake *Lake) Query(stmt string, params ...util.Param) (*sql.Rows, error) {
-	subst, err := util.Subst(stmt, params...)
+func (lake *Lake) Query(stmt string, ps ...params.Param) (*sql.Rows, error) {
+	subst, err := params.Subst(stmt, ps...)
 	if err != nil {
 		return nil, err
 	}
@@ -21,13 +21,13 @@ func (lake *Lake) Query(stmt string, params ...util.Param) (*sql.Rows, error) {
 	return res, nil
 }
 
-func (lake *Lake) QueryRow(stmt string, params ...util.Param) (*sql.Row, error) {
-	subst, err := util.Subst(stmt, params...)
+func (lake *Lake) QueryRow(stmt string, ps ...params.Param) (*sql.Row, error) {
+	subst, err := params.Subst(stmt, ps...)
 	if err != nil {
 		return nil, err
 	}
 
-	slog.Debug("queryrow", "stmt", stmt, "params", params, "subst", subst)
+	slog.Debug("queryrow", "stmt", stmt, "params", ps, "subst", subst)
 
 	row := lake.db.QueryRow(subst)
 	if row.Err() != nil {

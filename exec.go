@@ -5,11 +5,11 @@ import (
 	"log/slog"
 
 	_ "github.com/duckdb/duckdb-go/v2"
-	"github.com/navapbc/pondgrotto/internal/util"
+	"github.com/navapbc/pondgrotto/pkg/params"
 )
 
-func (lake *Lake) Exec(stmt string, params ...util.Param) (sql.Result, error) {
-	subst, err := util.Subst(stmt, params...)
+func (lake *Lake) Exec(stmt string, ps ...params.Param) (sql.Result, error) {
+	subst, err := params.Subst(stmt, ps...)
 	if err != nil {
 		slog.Error("subst", "err", err.Error())
 		return nil, err

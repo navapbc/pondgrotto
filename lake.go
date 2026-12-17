@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 
 	_ "github.com/duckdb/duckdb-go/v2"
-	"github.com/navapbc/pondgrotto/internal/util"
+	"github.com/navapbc/pondgrotto/pkg/params"
 )
 
 type Lake struct {
@@ -60,10 +60,10 @@ func (lake *Lake) Attach() error {
 	}
 
 	// First, attach to the quack server
-	stmt, err := util.Subst(attach_quack_stmt,
-		util.Param{Name: "token", Type: util.String, Value: lake.cfg.Token},
-		util.Param{Name: "port", Type: util.Int, Value: lake.cfg.Port},
-		util.Param{Name: "lake", Type: util.String, Value: lake.cfg.Name},
+	stmt, err := params.Subst(attach_quack_stmt,
+		params.Param{Name: "token", Type: params.String, Value: lake.cfg.Token},
+		params.Param{Name: "port", Type: params.Int, Value: lake.cfg.Port},
+		params.Param{Name: "lake", Type: params.String, Value: lake.cfg.Name},
 	)
 	if err != nil {
 		return err
@@ -81,10 +81,10 @@ func (lake *Lake) Attach() error {
 	}
 
 	// Finally, attach to the remote lake.
-	stmt, err = util.Subst(remote_persistent_lake_stmt,
-		util.Param{Name: "catalogDirectory", Type: util.String, Value: lake.cfg.CatalogDirectory},
-		util.Param{Name: "dataDirectory", Type: util.String, Value: lake.cfg.DataDirectory},
-		util.Param{Name: "lake", Type: util.String, Value: lake.cfg.Name},
+	stmt, err = params.Subst(remote_persistent_lake_stmt,
+		params.Param{Name: "catalogDirectory", Type: params.String, Value: lake.cfg.CatalogDirectory},
+		params.Param{Name: "dataDirectory", Type: params.String, Value: lake.cfg.DataDirectory},
+		params.Param{Name: "lake", Type: params.String, Value: lake.cfg.Name},
 	)
 	if err != nil {
 		return err
@@ -121,8 +121,8 @@ func (lake *Lake) Detach() error {
 
 	// This is in reverse order of setup.
 	// First, we detach from the remote lakehouse
-	stmt, err := util.Subst(`DETACH lake_{{lake}}`,
-		util.Param{Name: "lake", Type: util.String, Value: lake.cfg.Name},
+	stmt, err := params.Subst(`DETACH lake_{{lake}}`,
+		params.Param{Name: "lake", Type: params.String, Value: lake.cfg.Name},
 	)
 	if err != nil {
 		return err
@@ -141,8 +141,8 @@ func (lake *Lake) Detach() error {
 	}
 
 	// Finally, we DETACH from the quack. This ends the connection.
-	stmt, err = util.Subst(`DETACH quack_{{lake}}`,
-		util.Param{Name: "lake", Type: util.String, Value: lake.cfg.Name},
+	stmt, err = params.Subst(`DETACH quack_{{lake}}`,
+		params.Param{Name: "lake", Type: params.String, Value: lake.cfg.Name},
 	)
 	if err != nil {
 		return err
