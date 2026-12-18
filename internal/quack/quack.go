@@ -12,8 +12,11 @@ import (
 	"sync/atomic"
 
 	_ "github.com/duckdb/duckdb-go/v2"
+	"github.com/go-playground/validator/v10"
 	"github.com/navapbc/pondgrotto/pkg/params"
 )
+
+var validate = validator.New(validator.WithRequiredStructEnabled())
 
 type Quack struct {
 	db         *sql.DB
@@ -35,6 +38,17 @@ func Open(cfg Config) (*Quack, error) {
 	if quacking.Load() {
 		return theQuack, nil
 	} else {
+
+		err := validate.Struct(cfg)
+		if err != nil {
+			var validateErrs validator.ValidationErrors
+			if errors.As(err, &validateErrs) {
+				for _, e := range validateErrs {
+					slog.Error("quack config validation failure", "field", e.Field(), "tag", e.Tag())
+				}
+			}
+			return nil, err
+		}
 
 		q := &Quack{}
 		q.cfg = cfg

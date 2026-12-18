@@ -1,8 +1,8 @@
 package quack
 
 type Config struct {
-	Token            string
-	Port             int
+	Token            string `validate:"required,min=32"`
+	Port             int    `validate:"required,min=1024,max=49152"`
 	DataDirectory    string
 	CatalogDirectory string
 }

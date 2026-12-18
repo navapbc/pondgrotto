@@ -11,13 +11,17 @@ import (
 func (lake *Lake) Exec(stmt string, ps ...params.Param) (sql.Result, error) {
 	subst, err := params.Subst(stmt, ps...)
 	if err != nil {
-		slog.Error("subst", "err", err.Error())
+		slog.Error("subst error", "err", err.Error())
 		return nil, err
 	}
-	slog.Debug("exec", "lake", lake.Name(), "stmt", stmt)
+	slog.Debug("exec to execute", "lake", lake.Name(), "stmt", stmt, "ps", ps)
+
+	// Parallel writes from within a single process/host can run into each-other
+	lake.mu.Lock()
+	defer lake.mu.Unlock()
 	res, err := lake.db.Exec(subst)
 	if err != nil {
-		slog.Error("exec", "sql", subst)
+		slog.Error("exec error", "sql", subst)
 		return nil, err
 	}
 

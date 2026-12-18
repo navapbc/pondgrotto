@@ -104,7 +104,7 @@ func TestInsert(t *testing.T) {
 	slog.SetDefault(logger)
 
 	cfg := grotto.GrottoConfig{
-		Token:      "mysterious-token",
+		Token:      "mysterious-token-mysterious-token-mysterious-token",
 		Port:       9494,
 		Persistent: false,
 	}

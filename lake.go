@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	_ "github.com/duckdb/duckdb-go/v2"
@@ -14,6 +15,7 @@ type Lake struct {
 	cfg        LakeConfig
 	db         *sql.DB
 	isAttached atomic.Bool
+	mu         sync.Mutex
 }
 
 func OpenLake(cfg LakeConfig) (*Lake, error) {
