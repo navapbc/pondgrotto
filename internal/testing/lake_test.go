@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"github.com/navapbc/pondgrotto/pkg/grotto"
+	"github.com/navapbc/pondgrotto/pkg/quack"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/goleak"
 )
@@ -19,9 +20,13 @@ func TestLake(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	slog.SetDefault(logger)
 
+	qcfg := quack.Config{
+		Host:  "localhost",
+		Port:  9494,
+		Token: "mysterious-token-mysterious-token-mysterious-token",
+	}
 	cfg := grotto.GrottoConfig{
-		Token:      "token-must-pass-minimum-length-requirements-alwayts",
-		Port:       9494,
+		Quack:      qcfg,
 		Persistent: false,
 	}
 	g, err := grotto.Open(cfg)
@@ -44,9 +49,13 @@ func TestManyAttachDetach(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	slog.SetDefault(logger)
 
+	qcfg := quack.Config{
+		Host:  "localhost",
+		Port:  9494,
+		Token: "mysterious-token-mysterious-token-mysterious-token",
+	}
 	cfg := grotto.GrottoConfig{
-		Token:      "token-must-pass-minimum-length-requirements-alwayts",
-		Port:       9494,
+		Quack:      qcfg,
 		Persistent: false,
 	}
 	g, err := grotto.Open(cfg)
@@ -103,9 +112,13 @@ func TestInsert(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	slog.SetDefault(logger)
 
+	qcfg := quack.Config{
+		Host:  "localhost",
+		Port:  9494,
+		Token: "mysterious-token-mysterious-token-mysterious-token",
+	}
 	cfg := grotto.GrottoConfig{
-		Token:      "mysterious-token-mysterious-token-mysterious-token",
-		Port:       9494,
+		Quack:      qcfg,
 		Persistent: false,
 	}
 	g, err := grotto.Open(cfg)

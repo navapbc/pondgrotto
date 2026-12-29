@@ -12,8 +12,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/navapbc/pondgrotto/internal/quack"
 	"github.com/navapbc/pondgrotto/pkg/grotto"
+	"github.com/navapbc/pondgrotto/pkg/quack"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -44,7 +44,7 @@ via Quack, intended for use as a stand-alone service.
 			Token: token,
 		}
 		pond := grotto.GrottoConfig{
-			Quacker: quacker,
+			Quack: quacker,
 		}
 
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"uuid"
 
-	"github.com/navapbc/pondgrotto/internal/quack"
+	"github.com/navapbc/pondgrotto/pkg/quack"
 )
 
 type Grotto struct {
@@ -24,12 +24,10 @@ func Open(cfg GrottoConfig) (*Grotto, error) {
 
 	// TODO: validate the values here.
 	// Don't trust the user.
-	qcfg := quack.Config{
-		Host:  cfg.Quacker.Host,
-		Token: cfg.Quacker.Token,
-		Port:  cfg.Quacker.Port,
-	}
-	q, err := quack.Open(qcfg)
+	// Make sure we have good values for all of th quack config
+	// on top of the inbuilt validation.
+
+	q, err := quack.Open(cfg.Quack)
 	if err != nil {
 		return nil, err
 	}
@@ -70,8 +68,7 @@ func (g *Grotto) NewLake(name string) (*Lake, error) {
 	// Otherwise, build a new lake
 	cfg := LakeConfig{
 		Name:             name,
-		Token:            g.cfg.Token,
-		Port:             g.cfg.Port,
+		Quack:            g.cfg.Quack,
 		CatalogDirectory: g.cfg.CatalogDirectory,
 		DataDirectory:    lakeDirectory,
 	}

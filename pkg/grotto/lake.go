@@ -63,9 +63,9 @@ func (lake *Lake) Attach() error {
 
 	// First, attach to the quack server
 	stmt, err := params.Subst(attach_quack_stmt,
-		params.Param{Name: "host", Type: params.String, Value: lake.cfg.Host},
-		params.Param{Name: "token", Type: params.String, Value: lake.cfg.Token},
-		params.Param{Name: "port", Type: params.Int, Value: lake.cfg.Port},
+		params.Param{Name: "host", Type: params.String, Value: lake.cfg.Quack.Host},
+		params.Param{Name: "token", Type: params.String, Value: lake.cfg.Quack.Token},
+		params.Param{Name: "port", Type: params.Int, Value: lake.cfg.Quack.Port},
 		params.Param{Name: "lake", Type: params.String, Value: lake.cfg.Name},
 	)
 	if err != nil {

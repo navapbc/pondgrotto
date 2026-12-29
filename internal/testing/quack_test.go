@@ -4,13 +4,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/navapbc/pondgrotto/internal/quack"
+	"github.com/navapbc/pondgrotto/pkg/quack"
 	"go.uber.org/goleak"
 )
 
 func TestQuack(t *testing.T) {
 	defer goleak.VerifyNone(t)
 	cfg := quack.Config{
+		Host:  "localhost",
 		Token: "token-must-pass-minimum-length-requirements-alwayts",
 		Port:  9494,
 	}
@@ -28,6 +29,7 @@ func TestQuack(t *testing.T) {
 func TestOpenClose(t *testing.T) {
 	defer goleak.VerifyNone(t)
 	cfg := quack.Config{
+		Host:  "localhost",
 		Token: "token-must-pass-minimum-length-requirements-alwayts",
 		Port:  9494,
 	}
@@ -45,6 +47,7 @@ func TestOpenClose(t *testing.T) {
 func TestFastOpenClose(t *testing.T) {
 	defer goleak.VerifyNone(t)
 	cfg := quack.Config{
+		Host:  "localhost",
 		Token: "token-must-pass-minimum-length-requirements-alwayts",
 		Port:  9494,
 	}
