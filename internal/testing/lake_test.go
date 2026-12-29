@@ -8,7 +8,7 @@ import (
 	"time"
 	"uuid"
 
-	grotto "github.com/navapbc/pondgrotto"
+	"github.com/navapbc/pondgrotto/pkg/grotto"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/goleak"
 )

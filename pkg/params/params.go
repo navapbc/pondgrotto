@@ -3,6 +3,7 @@ package params
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 	"strconv"
 	"strings"
@@ -99,7 +100,10 @@ func Validate(p Param) (bool, error) {
 			return true, nil
 		case map[string]any:
 			return true, nil
+		case []any:
+			return true, nil
 		default:
+			slog.Error("JSON validation", "name", p.Name, "value", p.Value, "type", fmt.Sprintf("%T", p.Value))
 			return false, fmt.Errorf("validate JSON/default")
 		}
 
@@ -111,7 +115,7 @@ func Validate(p Param) (bool, error) {
 		v, ok := p.Value.(string)
 		_, err := dateparse.ParseAny(v)
 		if err != nil {
-			return false, fmt.Errorf("validate could not parse date")
+			return false, fmt.Errorf("validate could not parse date: %q", p.Value.(string))
 		}
 		return true, nil
 	}
@@ -162,11 +166,18 @@ func ToSql(p Param) (string, error) {
 				return "nope", err
 			}
 			return Tag(string(jb)) + "::JSON", nil
+		case []any:
+			jb, err := json.Marshal(p.Value.([]any))
+			if err != nil {
+				return "nope", err
+			}
+			return Tag(string(jb)) + "::JSON", nil
 		default:
-			return "nope", fmt.Errorf("no conversion for json %s", p.Value)
+			return "nope", fmt.Errorf("no conversion for json %s (%T)", p.Value, p.Value)
 		}
 	case Datetime, Timestamp:
-		return fmt.Sprintf("'%s'", p.Value.(time.Time)), nil
+		//return fmt.Sprintf("'%s'", p.Value.(time.Time)), nil
+		return Tag(fmt.Sprintf("%s", p.Value.(time.Time).Format("2006-01-02 15:04:05.00"))) + "::TIMESTAMP", nil
 	}
 	return "nope", fmt.Errorf("no converstion to sql for %v", p)
 }
