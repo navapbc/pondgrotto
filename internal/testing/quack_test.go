@@ -11,7 +11,7 @@ import (
 func TestQuack(t *testing.T) {
 	defer goleak.VerifyNone(t)
 	cfg := quack.Config{
-		Token: "a-token",
+		Token: "token-must-pass-minimum-length-requirements-alwayts",
 		Port:  9494,
 	}
 	for range 1 {
@@ -28,7 +28,7 @@ func TestQuack(t *testing.T) {
 func TestOpenClose(t *testing.T) {
 	defer goleak.VerifyNone(t)
 	cfg := quack.Config{
-		Token: "a-token",
+		Token: "token-must-pass-minimum-length-requirements-alwayts",
 		Port:  9494,
 	}
 	for range 10 {
@@ -45,7 +45,7 @@ func TestOpenClose(t *testing.T) {
 func TestFastOpenClose(t *testing.T) {
 	defer goleak.VerifyNone(t)
 	cfg := quack.Config{
-		Token: "a-token",
+		Token: "token-must-pass-minimum-length-requirements-alwayts",
 		Port:  9494,
 	}
 	for range 10 {

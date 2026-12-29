@@ -39,7 +39,9 @@ func TestInvalidParams(t *testing.T) {
 	tests := []Param{
 		{Datetime, "2026-12-32", "0"},
 		{Timestamp, "2006-01-02 25:04:05", "0"},
-		{JSON, 42, "0"},
+		// 2026-12-29 This is a valid JSON value now
+		// that additional int sizes are handled.
+		// {JSON, 42, "0"},
 		{JSON, `hi`, "0"},
 		{JSON, `"hi`, "0"},
 		{JSON, `hi"`, "0"},

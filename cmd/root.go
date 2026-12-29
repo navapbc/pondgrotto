@@ -1,0 +1,91 @@
+/*
+Copyright © 2026 NAME HERE <EMAIL ADDRESS>
+*/
+package cmd
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+
+	"github.com/navapbc/pondgrotto/internal/quack"
+	"github.com/navapbc/pondgrotto/pkg/grotto"
+	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
+)
+
+// rootCmd represents the base command when called without any subcommands
+var rootCmd = &cobra.Command{
+	Use:   "pondgrotto",
+	Short: "A small lake house",
+	Long: `
+When run standalone, pondgrotto will serve an in-memory DuckDB instance 
+via Quack, intended for use as a stand-alone service.
+	`,
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		return config(cmd)
+	},
+	Run: func(cmd *cobra.Command, args []string) {
+		host := viper.GetString("host")
+		port, err := strconv.Atoi(viper.GetString("port"))
+		if err != nil {
+			slog.Error("port is not an int")
+			os.Exit(-1)
+		}
+		token := viper.GetString("token")
+
+		quacker := quack.Config{
+			Host:  host,
+			Port:  port,
+			Token: token,
+		}
+		pond := grotto.GrottoConfig{
+			Quacker: quacker,
+		}
+
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
+		defer stop()
+
+		g, err := grotto.Open(pond)
+		if err != nil {
+			slog.Error("could not establish grotto", "error", err.Error())
+		}
+
+		slog.Info("quacking", "host", host, "port", port)
+		<-ctx.Done()
+		stop()
+		g.Close()
+	},
+}
+
+// Execute adds all child commands to the root command and sets flags appropriately.
+// This is called by main.main(). It only needs to happen once to the rootCmd.
+func Execute() {
+	err := rootCmd.Execute()
+	if err != nil {
+		os.Exit(1)
+	}
+}
+
+func init() {
+	// Global/persistent flags
+	// rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file (default is $HOME/.pondgrotto.yaml)")
+	// Only parsed when running `pondgrotto` directly
+	rootCmd.Flags().String("host", "127.0.0.1", "Host to listen on for quack clients")
+	rootCmd.Flags().String("port", "9494", "Port to listen on for quack clients")
+	rootCmd.Flags().String("token", "default-too-short", "Token must be at least 48 characters and high entropy")
+}
+
+func config(cmd *cobra.Command) error {
+	// Defaults set here are overridden by env vars
+	viper.SetDefault("log.level", "info")
+	viper.SetEnvPrefix("PONDGROTTO")
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	viper.AutomaticEnv()
+	// Override config with comamnd line flags
+	return viper.BindPFlags(cmd.Flags())
+}

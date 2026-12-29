@@ -45,7 +45,7 @@ func cleanAlphanumeric(s string) string {
 }
 
 const attach_quack_stmt string = `
-	ATTACH IF NOT EXISTS 'quack:localhost:{{port}}' AS quack_{{lake}} (
+	ATTACH IF NOT EXISTS 'quack:{{host}}:{{port}}' AS quack_{{lake}} (
 		TOKEN '{{token}}'
 	);
 `
@@ -63,6 +63,7 @@ func (lake *Lake) Attach() error {
 
 	// First, attach to the quack server
 	stmt, err := params.Subst(attach_quack_stmt,
+		params.Param{Name: "host", Type: params.String, Value: lake.cfg.Host},
 		params.Param{Name: "token", Type: params.String, Value: lake.cfg.Token},
 		params.Param{Name: "port", Type: params.Int, Value: lake.cfg.Port},
 		params.Param{Name: "lake", Type: params.String, Value: lake.cfg.Name},

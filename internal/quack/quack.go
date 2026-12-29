@@ -30,7 +30,7 @@ var theQuack *Quack
 var quacking atomic.Bool
 
 const quack_start_stmt = `
-CALL quack_serve('quack:localhost:{{port}}', token='{{token}}')
+CALL quack_serve('quack:{{host}}:{{port}}', token='{{token}}'{{allow_other_hostname}})
 `
 
 func Open(cfg Config) (*Quack, error) {
@@ -65,16 +65,24 @@ func Open(cfg Config) (*Quack, error) {
 		q.ctx = ctx
 		q.cancel = cancel
 
+		var allow_other_hostname string = ""
+		if q.cfg.Host == "127.0.0.1" || q.cfg.Host == "localhost" {
+			// pass
+		} else {
+			allow_other_hostname = ", allow_other_hostname=true"
+		}
 		stmt, err := params.Subst(quack_start_stmt,
+			params.Param{Name: "host", Type: params.String, Value: q.cfg.Host},
 			params.Param{Name: "port", Type: params.Int, Value: q.cfg.Port},
 			params.Param{Name: "token", Type: params.String, Value: q.cfg.Token},
+			params.Param{Name: "allow_other_hostname", Type: params.String, Value: allow_other_hostname},
 		)
 		if err != nil {
-			return nil, errors.New("could not configure quack server")
+			return nil, err
 		}
 		_, err = q.db.ExecContext(ctx, stmt)
 		if err != nil {
-			return nil, errors.New("could not start quack server")
+			return nil, err
 		}
 
 		q.isQuacking = true
@@ -86,15 +94,25 @@ func Open(cfg Config) (*Quack, error) {
 }
 
 const quack_stop_stmt = `
-CALL quack_stop('quack:localhost')
+CALL quack_stop('quack:{{host}}')
 `
 
 func (q *Quack) Close() {
-	_, err := q.db.ExecContext(q.ctx, quack_stop_stmt)
+	stmt, err := params.Subst(quack_stop_stmt,
+		params.Param{Name: "host", Type: params.String, Value: q.cfg.Host},
+	)
+	if err != nil {
+		slog.Error("could not substitute host in quack stop command")
+	}
+	_, err = q.db.ExecContext(q.ctx, stmt)
 	if err != nil {
 		slog.Error("could not stop quack server", "error", err.Error())
 	}
 
+	// This sequence is important; flipping the order can lead
+	// to resource leaks/things left on the stack. Unit tests
+	// cover this, and make sure that no resources are leaked on multiple
+	// open/close cycles.
 	q.cancel()
 	q.db.Close()
 	q.db = nil

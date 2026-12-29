@@ -21,15 +21,21 @@ func Open(cfg GrottoConfig) (*Grotto, error) {
 	// The quack package presents a singleton interface.
 	// Therefore, I am guaranteed only one quack server.
 	// This means I can have multiple Grottos.
+
+	// TODO: validate the values here.
+	// Don't trust the user.
 	qcfg := quack.Config{
-		Token: cfg.Token,
-		Port:  cfg.Port,
+		Host:  cfg.Quacker.Host,
+		Token: cfg.Quacker.Token,
+		Port:  cfg.Quacker.Port,
 	}
 	q, err := quack.Open(qcfg)
 	if err != nil {
 		return nil, err
 	}
 
+	// TODO: This should not be part of a production library
+	// We always want a persistent store.
 	if !cfg.Persistent {
 		tmp := os.TempDir()
 		grottoDir := uuid.NewV4().String()
@@ -40,6 +46,7 @@ func Open(cfg GrottoConfig) (*Grotto, error) {
 		}
 	}
 
+	// TODO: Possibly also not part of production
 	os.MkdirAll(cfg.CatalogDirectory, 0755)
 	os.MkdirAll(cfg.DataDirectory, 0755)
 

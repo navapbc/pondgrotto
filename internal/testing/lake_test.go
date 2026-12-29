@@ -20,7 +20,7 @@ func TestLake(t *testing.T) {
 	slog.SetDefault(logger)
 
 	cfg := grotto.GrottoConfig{
-		Token:      "mysterious-token",
+		Token:      "token-must-pass-minimum-length-requirements-alwayts",
 		Port:       9494,
 		Persistent: false,
 	}
@@ -45,7 +45,7 @@ func TestManyAttachDetach(t *testing.T) {
 	slog.SetDefault(logger)
 
 	cfg := grotto.GrottoConfig{
-		Token:      "mysterious-token",
+		Token:      "token-must-pass-minimum-length-requirements-alwayts",
 		Port:       9494,
 		Persistent: false,
 	}
