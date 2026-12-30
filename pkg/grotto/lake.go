@@ -2,6 +2,7 @@ package grotto
 
 import (
 	"database/sql"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -46,7 +47,7 @@ func cleanAlphanumeric(s string) string {
 
 const attach_quack_stmt string = `
 	ATTACH IF NOT EXISTS 'quack:{{host}}:{{port}}' AS quack_{{lake}} (
-		TOKEN '{{token}}'
+		TOKEN '{{token}}{{disable_ssl_stmt}}'
 	);
 `
 
@@ -61,12 +62,17 @@ func (lake *Lake) Attach() error {
 		return nil
 	}
 
+	// When running locally/containerized, we need to disable SSL.
+	// TODO: run local containers with nginx and a self-signed cert.
+	disable_ssl_stmt := fmt.Sprintf(", DISABLE_SSL %t", lake.cfg.Quack.DisableSSL)
+
 	// First, attach to the quack server
 	stmt, err := params.Subst(attach_quack_stmt,
 		params.Param{Name: "host", Type: params.String, Value: lake.cfg.Quack.Host},
 		params.Param{Name: "token", Type: params.String, Value: lake.cfg.Quack.Token},
 		params.Param{Name: "port", Type: params.Int, Value: lake.cfg.Quack.Port},
 		params.Param{Name: "lake", Type: params.String, Value: lake.cfg.Name},
+		params.Param{Name: "disable_ssl_stmt", Type: params.String, Value: disable_ssl_stmt},
 	)
 	if err != nil {
 		return err

@@ -1,0 +1,54 @@
+# The build stage
+FROM public.ecr.aws/amazonlinux/amazonlinux:2023.12.20261112.0-minimal AS builder
+ENV GOPROXY=direct
+
+RUN dnf update -y && \
+    dnf install -y \
+        ca-certificates \
+        gcc-c++ \
+        git \
+        gzip \
+        tar
+
+# Set the desired Go version
+# This needs to match the go.mod file, or 
+# weird errors will happen during the `go build` phase.
+ENV GOLANG_VERSION=1.27.5
+
+ADD "https://go.dev/dl/go${GOLANG_VERSION}.linux-arm64.tar.gz" golang.tar.gz
+RUN tar -C /usr/local -xzf golang.tar.gz && rm golang.tar.gz
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+WORKDIR /app
+COPY go.mod /app/go.mod
+COPY go.sum /app/go.sum
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
+# Copy these after so we don't rebuild the 
+# cache every time the code changes, only the mod/sum files.
+COPY cmd /app/cmd
+COPY internal /app/internal
+COPY pkg /app/pkg
+COPY main.go /app/main.go
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+--mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=1 go build -o /app/pondgrotto .
+
+# The run stage
+FROM public.ecr.aws/amazonlinux/amazonlinux:2023.12.20261112.0-minimal AS prod
+RUN dnf install -y jq shadow-utils
+
+WORKDIR /app
+COPY --from=builder /app/pondgrotto .
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+RUN chmod 755 ./pondgrotto && \
+    groupadd -g 1000 ren && \
+    adduser -g 1000 -u 1000 ren
+
+USER ren
+
+ENTRYPOINT ["/app/pondgrotto"]

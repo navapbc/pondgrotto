@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"os"
 	"path"
+	"slices"
 	"sync"
-	"uuid"
 
 	"github.com/navapbc/pondgrotto/pkg/quack"
 )
@@ -15,43 +15,47 @@ type Grotto struct {
 	q     *quack.Quack
 	cfg   GrottoConfig
 	lakes sync.Map
+	local bool
 }
 
 func Open(cfg GrottoConfig) (*Grotto, error) {
 	// The quack package presents a singleton interface.
 	// Therefore, I am guaranteed only one quack server.
-	// This means I can have multiple Grottos.
+	// This means I can have multiple Grottos on a given host.
+	// They will all point to the same quack instance/server.
+	g := &Grotto{}
+	// Begin by configuring if we are asking for a local or remote quack intance.
+	if slices.Contains([]string{"localhost", "127.0.0.1"}, cfg.Quack.Host) {
+		g.local = true
+	} else {
+		g.local = false
+	}
 
 	// TODO: validate the values here.
 	// Don't trust the user.
 	// Make sure we have good values for all of th quack config
 	// on top of the inbuilt validation.
 
-	q, err := quack.Open(cfg.Quack)
-	if err != nil {
-		return nil, err
-	}
-
-	// TODO: This should not be part of a production library
-	// We always want a persistent store.
-	if !cfg.Persistent {
-		tmp := os.TempDir()
-		grottoDir := uuid.NewV4().String()
-		if len(cfg.CatalogDirectory) < 1 {
-			cfg.CatalogDirectory = path.Join(tmp, "grotto", grottoDir, "catalog")
-			cfg.DataDirectory = path.Join(tmp, "grotto", grottoDir, "data")
-			slog.Debug("non-persistent directories", "catalog", cfg.CatalogDirectory, "data", cfg.DataDirectory)
+	if g.local {
+		q, err := quack.Open(cfg.Quack)
+		if err != nil {
+			// TODO: Possibly also not part of production
+			// The library should definitely not create directories.
+			// That is up to the user to provide/create/manage.
+			// os.MkdirAll(cfg.CatalogDirectory, 0755)
+			// os.MkdirAll(cfg.DataDirectory, 0755)
+			return nil, err
 		}
+		g.q = q
+	} else {
+		// We'll be talking to a remote quack instance.
+		// Do not configure a local instance, and set the reference
+		// to nil.
+		g.q = nil
 	}
 
-	// TODO: Possibly also not part of production
-	os.MkdirAll(cfg.CatalogDirectory, 0755)
-	os.MkdirAll(cfg.DataDirectory, 0755)
+	g.cfg = cfg
 
-	g := &Grotto{
-		q:   q,
-		cfg: cfg,
-	}
 	return g, nil
 }
 
