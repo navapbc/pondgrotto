@@ -3,7 +3,6 @@ package grotto
 import (
 	"fmt"
 	"log/slog"
-	"os"
 	"path"
 	"slices"
 	"sync"
@@ -66,9 +65,7 @@ func (g *Grotto) NewLake(name string) (*Lake, error) {
 	}
 
 	lakeDirectory := path.Join(g.cfg.DataDirectory, name)
-	if g.cfg.Persistent {
-		os.MkdirAll(lakeDirectory, 0755)
-	}
+
 	// Otherwise, build a new lake
 	cfg := LakeConfig{
 		Name:             name,

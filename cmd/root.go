@@ -30,6 +30,9 @@ via Quack, intended for use as a stand-alone service.
 		return config(cmd)
 	},
 	Run: func(cmd *cobra.Command, args []string) {
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
+		defer stop()
+
 		host := viper.GetString("host")
 		port, err := strconv.Atoi(viper.GetString("port"))
 		if err != nil {
@@ -44,18 +47,17 @@ via Quack, intended for use as a stand-alone service.
 			Token: token,
 		}
 		pond := grotto.GrottoConfig{
-			Quack: quacker,
+			Quack:            quacker,
+			CatalogDirectory: viper.GetString("dir.data"),
+			DataDirectory:    viper.GetString("dir.catalog"),
 		}
-
-		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
-		defer stop()
 
 		g, err := grotto.Open(pond)
 		if err != nil {
 			slog.Error("could not establish grotto", "error", err.Error())
 		}
 
-		slog.Info("quacking", "host", host, "port", port)
+		slog.Info("quacking", "host", pond.Quack.Host, "port", pond.Quack.Port)
 		<-ctx.Done()
 		stop()
 		g.Close()
