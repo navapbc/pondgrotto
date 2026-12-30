@@ -33,7 +33,7 @@ via Quack, intended for use as a stand-alone service.
 		return config(cmd)
 	},
 	Run: func(cmd *cobra.Command, args []string) {
-		ConfigureLogger()
+		configureLogger()
 
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
 		defer stop()
@@ -98,7 +98,7 @@ func config(cmd *cobra.Command) error {
 	return viper.BindPFlags(cmd.Flags())
 }
 
-func ConfigureLogger() {
+func configureLogger() {
 	LogLevel.Set(slog.LevelInfo)
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: &LogLevel,
