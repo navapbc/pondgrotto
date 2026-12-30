@@ -42,9 +42,10 @@ via Quack, intended for use as a stand-alone service.
 		token := viper.GetString("token")
 
 		quacker := quack.Config{
-			Host:  host,
-			Port:  port,
-			Token: token,
+			Host:       host,
+			Port:       port,
+			Token:      token,
+			DisableSSL: viper.GetBool("ssl.disable"),
 		}
 		pond := grotto.GrottoConfig{
 			Quack:            quacker,
