@@ -10,11 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync/atomic"
 
 	_ "github.com/duckdb/duckdb-go/v2"
 	"github.com/go-playground/validator/v10"
 	"github.com/navapbc/pondgrotto/pkg/params"
+	"github.com/spf13/viper"
 )
 
 var validate = validator.New(validator.WithRequiredStructEnabled())
@@ -92,12 +94,38 @@ func Open(cfg Config) (*Quack, error) {
 			return nil, err
 		}
 
+		err = duckdbLogging(ctx, q)
+		if err != nil {
+			return nil, err
+		}
+
 		q.isQuacking = true
 		theQuack = q
 
 		quacking.Store(true)
 		return q, nil
 	}
+}
+
+const quack_logging_stmt = `
+CALL enable_logging(level = '{{level}}', storage = 'stdout');
+`
+
+func duckdbLogging(ctx context.Context, q *Quack) error {
+	level := viper.GetString("log.level")
+	if slices.Contains([]string{"error", "warn", "info", "debug", "trace"}, level) {
+		stmt, err := params.Subst(quack_logging_stmt,
+			params.Param{Name: "level", Type: params.String, Value: level},
+		)
+		if err != nil {
+			return err
+		}
+		_, err = q.db.ExecContext(ctx, stmt)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 const quack_stop_stmt = `
