@@ -33,6 +33,9 @@ COPY internal /app/internal
 COPY pkg /app/pkg
 COPY main.go /app/main.go
 
+# Always rebuild the app
+ARG CACHEBUST=1 
+RUN echo "Busting cache: ${CACHEBUST}"
 RUN --mount=type=cache,target=/go/pkg/mod \
 --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=1 go build -o /app/pondgrotto .

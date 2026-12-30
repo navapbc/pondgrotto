@@ -47,7 +47,7 @@ func cleanAlphanumeric(s string) string {
 
 const attach_quack_stmt string = `
 	ATTACH IF NOT EXISTS 'quack:{{host}}:{{port}}' AS quack_{{lake}} (
-		TOKEN '{{token}}{{disable_ssl_stmt}}'
+		TOKEN '{{token}}'{{disable_ssl_stmt}}
 	);
 `
 

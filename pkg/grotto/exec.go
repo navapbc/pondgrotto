@@ -25,17 +25,5 @@ func (lake *Lake) Exec(stmt string, ps ...params.Param) (sql.Result, error) {
 		return nil, err
 	}
 
-	// Ducklake does not support drivers this way.
-	// https://ducklake.select/docs/stable/duckdb/advanced_features/data_change_feed
-	// rows, err := res.RowsAffected()
-	// if err != nil {
-	// 	slog.Debug("no rows affected")
-	// }
-	// id, err := res.LastInsertId()
-	// if err != nil {
-	// 	slog.Debug("no id from exec")
-	// }
-	// slog.Debug("result", "id", id, "rows", rows)
-
 	return res, nil
 }
