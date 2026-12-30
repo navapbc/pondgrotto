@@ -100,11 +100,13 @@ func (g *Grotto) Close() error {
 			err = fmt.Errorf("did not find a lake for %s", name)
 			return false
 		}
-		err = dasLake.Close()
-		if err != nil {
-			return false
+		if dasLake != nil {
+			err = dasLake.Close()
+			if err != nil {
+				return false
+			}
+			slog.Debug("closed lake", "lake", dasLake.Name())
 		}
-		slog.Debug("closed lake", "lake", dasLake.Name())
 		return true
 	})
 

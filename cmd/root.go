@@ -61,12 +61,13 @@ via Quack, intended for use as a stand-alone service.
 		g, err := grotto.Open(pond)
 		if err != nil {
 			slog.Error("could not establish grotto", "error", err.Error())
+			return
 		}
 
 		slog.Info("quacking", "host", pond.Quack.Host, "port", pond.Quack.Port)
 		<-ctx.Done()
-		stop()
 		g.Close()
+		stop()
 	},
 }
 
