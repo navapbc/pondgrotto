@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -17,6 +18,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
+
+var LogLevel slog.LevelVar
 
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
@@ -30,6 +33,8 @@ via Quack, intended for use as a stand-alone service.
 		return config(cmd)
 	},
 	Run: func(cmd *cobra.Command, args []string) {
+		ConfigureLogger()
+
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
 		defer stop()
 
@@ -91,4 +96,17 @@ func config(cmd *cobra.Command) error {
 	viper.AutomaticEnv()
 	// Override config with comamnd line flags
 	return viper.BindPFlags(cmd.Flags())
+}
+
+func ConfigureLogger() {
+	LogLevel.Set(slog.LevelInfo)
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: &LogLevel,
+	}))
+
+	if slices.Contains([]string{"debug", "DEBUG"}, viper.GetString("log.level")) {
+		slog.Info("setting log level to DEBUG")
+		LogLevel.Set(slog.LevelDebug)
+	}
+	slog.SetDefault(logger)
 }
