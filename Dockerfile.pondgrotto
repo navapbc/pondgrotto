@@ -1,4 +1,5 @@
-# The build stage
+#################################################
+# BUILD STAGE
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023.12.20261112.0-minimal AS builder
 ENV GOPROXY=direct
 
@@ -26,8 +27,8 @@ COPY go.sum /app/go.sum
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download
 
-# Copy these after so we don't rebuild the 
-# cache every time the code changes, only the mod/sum files.
+# Copy these after the cache step so we don't rebuild the 
+# cache every time the code changes, only when the mod/sum files change.
 COPY cmd /app/cmd
 COPY internal /app/internal
 COPY pkg /app/pkg
@@ -40,24 +41,40 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=1 go build -o /app/pondgrotto .
 
-# The run stage
+#################################################
+# RUN STAGE
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023.12.20261112.0-minimal AS prod
 RUN dnf install -y jq shadow-utils gzip
 
-
 # Install DuckDB extensions at build time
-
-WORKDIR /extensions
 # Statically installing the DuckDB extensions for DuckLake into the container.
 # This way, at runtime, we're not reaching out for a library.
 # H/T https://docs.axoniq.io/insights-server-reference/v1.3/operations/offline-duckdb-extensions/
+# These are small, and do little to bloat the image. Having them means
+# we have additional formats we can load (e.g. sqlite) as well as supporting
+# possible text/vector search, which may matter in some use cases (fts, vss).
+WORKDIR /extensions
 ARG VERSION="v2.0.1"
 ARG PLATFORM="linux_arm64"
-# RUN mkdir -p /extensions/${VERSION}/${PLATFORM}/
-# WORKDIR /extensions/${VERSION}/${PLATFORM}/
 WORKDIR /extensions
-ADD --chown=1000:1000 https://extensions.duckdb.org/${VERSION}/${PLATFORM}/ducklake.duckdb_extension.gz .
-RUN gunzip ducklake.duckdb_extension.gz
+RUN for ext in \
+    aws \ 
+    ducklake \
+    encodings \
+    excel \
+    fts \
+    httpfs \
+    icu \
+    inet \
+    json \
+    mysql \
+    parquet \
+    postgres \
+    sqlite \
+    vss ; do \
+        curl -O "https://extensions.duckdb.org/${VERSION}/${PLATFORM}/${ext}.duckdb_extension.gz" \
+        && gunzip ${ext}.duckdb_extension.gz; \
+    done
 
 WORKDIR /app
 COPY --from=builder /app/pondgrotto .
@@ -66,7 +83,6 @@ ENV PATH="/usr/local/go/bin:${PATH}"
 RUN chmod 755 ./pondgrotto && \
     groupadd -g 1000 ren && \
     adduser -g 1000 -u 1000 ren
-
 USER ren
 
 

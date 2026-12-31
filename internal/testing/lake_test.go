@@ -21,13 +21,20 @@ func TestLake(t *testing.T) {
 	slog.SetDefault(logger)
 
 	qcfg := quack.Config{
-		Host:  "localhost",
-		Port:  9494,
-		Token: "mysterious-token-mysterious-token-mysterious-token",
+		Host:       "localhost",
+		Port:       9494,
+		Token:      "mysterious-token-mysterious-token-mysterious-token",
+		DisableSSL: true,
+		Serve:      true,
 	}
+
+	os.MkdirAll("/tmp/grotto/catalog", 0755)
+	os.MkdirAll("/tmp/grotto/data", 0755)
+
 	cfg := grotto.GrottoConfig{
-		Quack:      qcfg,
-		Persistent: false,
+		Quack:            qcfg,
+		CatalogDirectory: "/tmp/grotto/catalog",
+		DataDirectory:    "/tmp/grotto/data",
 	}
 	g, err := grotto.Open(cfg)
 	if err != nil {
@@ -36,6 +43,8 @@ func TestLake(t *testing.T) {
 	}
 	gg, err := g.NewLake("gichigami")
 	e, err := g.NewLake("erie")
+	assert.NotNil(t, gg)
+	assert.NotNil(t, e)
 	assert.Equal(t, "erie", e.Name())
 	assert.Equal(t, "gichigami", gg.Name())
 
@@ -50,13 +59,20 @@ func TestManyAttachDetach(t *testing.T) {
 	slog.SetDefault(logger)
 
 	qcfg := quack.Config{
-		Host:  "localhost",
-		Port:  9494,
-		Token: "mysterious-token-mysterious-token-mysterious-token",
+		Host:       "localhost",
+		Port:       9494,
+		Token:      "mysterious-token-mysterious-token-mysterious-token",
+		DisableSSL: true,
+		Serve:      true,
 	}
+
+	os.MkdirAll("/tmp/grotto/catalog", 0755)
+	os.MkdirAll("/tmp/grotto/data", 0755)
+
 	cfg := grotto.GrottoConfig{
-		Quack:      qcfg,
-		Persistent: false,
+		Quack:            qcfg,
+		CatalogDirectory: "/tmp/grotto/catalog",
+		DataDirectory:    "/tmp/grotto/data",
 	}
 	g, err := grotto.Open(cfg)
 	if err != nil {
@@ -113,13 +129,20 @@ func TestInsert(t *testing.T) {
 	slog.SetDefault(logger)
 
 	qcfg := quack.Config{
-		Host:  "localhost",
-		Port:  9494,
-		Token: "mysterious-token-mysterious-token-mysterious-token",
+		Host:       "localhost",
+		Port:       9494,
+		Token:      "mysterious-token-mysterious-token-mysterious-token",
+		DisableSSL: true,
+		Serve:      true,
 	}
+
+	os.MkdirAll("/tmp/grotto/catalog", 0755)
+	os.MkdirAll("/tmp/grotto/data", 0755)
+
 	cfg := grotto.GrottoConfig{
-		Quack:      qcfg,
-		Persistent: false,
+		Quack:            qcfg,
+		CatalogDirectory: "/tmp/grotto/catalog",
+		DataDirectory:    "/tmp/grotto/data",
 	}
 	g, err := grotto.Open(cfg)
 	if err != nil {

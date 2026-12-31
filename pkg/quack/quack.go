@@ -145,15 +145,19 @@ func duckdbLogging(q *Quack) error {
 
 func duckdbExtensions(q *Quack) error {
 	extensionsPath := viper.GetString("path.extensions")
-	stmt, err := params.Subst(`LOAD '{{extensionsPath}}/ducklake.duckdb_extension';`,
-		params.Param{Name: "extensionsPath", Type: params.String, Value: extensionsPath},
-	)
-	if err != nil {
-		return err
-	}
-	_, err = q.db.Exec(stmt)
-	if err != nil {
-		return err
+	// If we passed this value in the environment, we must want to load
+	// extensions from a local source as opposed to over the net.
+	if extensionsPath != "" {
+		stmt, err := params.Subst(`LOAD '{{extensionsPath}}/ducklake.duckdb_extension';`,
+			params.Param{Name: "extensionsPath", Type: params.String, Value: extensionsPath},
+		)
+		if err != nil {
+			return err
+		}
+		_, err = q.db.Exec(stmt)
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }
