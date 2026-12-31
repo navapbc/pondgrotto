@@ -169,6 +169,7 @@ func (q *Quack) Close() {
 	// most commonly found in local containerized testing.
 	// If the DB was never initialized, exit.
 	if q.db == nil {
+		slog.Debug("short circuiting quack shutdown; db is nil")
 		q.isQuacking = false
 		quacking.Store(false)
 		return
@@ -179,10 +180,12 @@ func (q *Quack) Close() {
 	if err != nil {
 		slog.Error("could not substitute host in quack stop command")
 	}
+	slog.Debug("issuing quack_stop")
 	_, err = q.db.Exec(stmt)
 	if err != nil {
 		slog.Error("could not stop quack server", "error", err.Error())
 	}
+	slog.Debug("quack stopped")
 
 	// This sequence is important; flipping the order can lead
 	// to resource leaks/things left on the stack. Unit tests
