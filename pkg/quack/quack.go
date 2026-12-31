@@ -16,7 +16,6 @@ import (
 	_ "github.com/duckdb/duckdb-go/v2"
 	"github.com/go-playground/validator/v10"
 	"github.com/navapbc/pondgrotto/pkg/params"
-	"github.com/spf13/viper"
 )
 
 var validate = validator.New(validator.WithRequiredStructEnabled())
@@ -125,10 +124,9 @@ CALL enable_logging(level = '{{level}}', storage = 'stdout');
 `
 
 func duckdbLogging(q *Quack) error {
-	level := viper.GetString("log.level")
-	if slices.Contains([]string{"error", "warn", "info", "debug", "trace"}, level) {
+	if slices.Contains([]string{"error", "warn", "info", "debug", "trace"}, q.cfg.LogLevel) {
 		stmt, err := params.Subst(quack_logging_stmt,
-			params.Param{Name: "level", Type: params.String, Value: level},
+			params.Param{Name: "level", Type: params.String, Value: q.cfg.LogLevel},
 		)
 		if err != nil {
 			return err
@@ -138,18 +136,17 @@ func duckdbLogging(q *Quack) error {
 			return err
 		}
 
-		slog.Debug("quack db logging enabled", "stmt", stmt, "level", level)
+		slog.Debug("quack db logging enabled", "stmt", stmt, "level", q.cfg.LogLevel)
 	}
 	return nil
 }
 
 func duckdbExtensions(q *Quack) error {
-	extensionsPath := viper.GetString("path.extensions")
 	// If we passed this value in the environment, we must want to load
 	// extensions from a local source as opposed to over the net.
-	if extensionsPath != "" {
+	if q.cfg.ExtensionsPath != "" {
 		stmt, err := params.Subst(`LOAD '{{extensionsPath}}/ducklake.duckdb_extension';`,
-			params.Param{Name: "extensionsPath", Type: params.String, Value: extensionsPath},
+			params.Param{Name: "extensionsPath", Type: params.String, Value: q.cfg.ExtensionsPath},
 		)
 		if err != nil {
 			return err
