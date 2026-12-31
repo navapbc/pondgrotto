@@ -64,7 +64,10 @@ func (lake *Lake) Attach() error {
 
 	// When running locally/containerized, we need to disable SSL.
 	// TODO: run local containers with nginx and a self-signed cert.
-	disable_ssl_stmt := fmt.Sprintf(", DISABLE_SSL %t", lake.cfg.Quack.DisableSSL)
+	var disable_ssl_stmt string = ""
+	if lake.cfg.Quack.DisableSSL {
+		disable_ssl_stmt = fmt.Sprintf(", DISABLE_SSL %t", lake.cfg.Quack.DisableSSL)
+	}
 
 	// First, attach to the quack server
 	stmt, err := params.Subst(attach_quack_stmt,

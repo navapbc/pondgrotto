@@ -33,7 +33,7 @@ var theQuack *Quack
 var quacking atomic.Bool
 
 const quack_start_stmt = `
-CALL quack_serve('quack:{{host}}:{{port}}', token='{{token}}'{{allow_other_hostname}}{{disable_ssl_stmt}})
+CALL quack_serve('quack:{{host}}:{{port}}', token = '{{token}}'{{allow_other_hostname}}{{disable_ssl_stmt}})
 `
 
 func Open(cfg Config) (*Quack, error) {
@@ -72,12 +72,15 @@ func Open(cfg Config) (*Quack, error) {
 		if q.cfg.Host == "127.0.0.1" || q.cfg.Host == "localhost" {
 			// pass
 		} else {
-			allow_other_hostname = ", allow_other_hostname=true"
+			allow_other_hostname = ", allow_other_hostname = true"
 		}
 
 		// When running locally/containerized, we need to disable SSL.
 		// TODO: run local containers with nginx and a self-signed cert.
-		disable_ssl_stmt := fmt.Sprintf(", DISABLE_SSL %t", q.cfg.DisableSSL)
+		var disable_ssl_stmt string = ""
+		if q.cfg.DisableSSL {
+			disable_ssl_stmt = fmt.Sprintf(", disable_ssl = %t", q.cfg.DisableSSL)
+		}
 
 		stmt, err := params.Subst(quack_start_stmt,
 			params.Param{Name: "host", Type: params.String, Value: q.cfg.Host},
