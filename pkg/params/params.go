@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/araddon/dateparse"
@@ -22,6 +23,7 @@ const (
 	JSON
 	Datetime
 	Timestamp
+	NULL
 )
 
 type Param struct {
@@ -87,9 +89,20 @@ func Validate(p Param) (bool, error) {
 			}
 			return isValid, nil
 		case string:
-			isValid := json.Valid([]byte(p.Value.(string)))
+			s, ok := p.Value.(string)
+			if !ok {
+				return false, fmt.Errorf("could not convert value to string: '%v'", p.Value)
+			}
+			if s == "" {
+				// The empty string is not valid JSON
+				// https://stackoverflow.com/questions/30621802/why-does-json-parse-fail-with-the-empty-string
+				// For now, we're going to silently convert this here and in toSql
+				// return false, fmt.Errorf(`empty string is not valid JSON; rewrite to '""'`)
+				s = `""`
+			}
+			isValid := json.Valid([]byte(s))
 			if !isValid {
-				return false, fmt.Errorf("invalid json string: %s", p.Value)
+				return false, fmt.Errorf("invalid json string: '%s'", p.Value)
 			}
 			return isValid, nil
 		case int, int32, int64, float64:
@@ -118,10 +131,14 @@ func Validate(p Param) (bool, error) {
 			return false, fmt.Errorf("validate could not parse date: %q", p.Value.(string))
 		}
 		return true, nil
+	case NULL:
+		return true, nil
 	}
 
 	return false, fmt.Errorf("validate fell through")
 }
+
+var nullWarning atomic.Bool
 
 func ToSql(p Param) (string, error) {
 	switch p.Type {
@@ -139,7 +156,18 @@ func ToSql(p Param) (string, error) {
 		case nil:
 			return "null", nil
 		case string:
-			return Tag(p.Value.(string)) + "::JSON", nil
+			s := p.Value.(string)
+			if s == "" {
+				// The empty string is not valid JSON.
+				// Either we rewrite it to double-quotes, or we interpret it as NULL.
+				// Either way is bad.
+				if !nullWarning.Load() {
+					slog.Warn("interpreting empty string as NULL in JSON->SQL conversion; this warning is only given once")
+					nullWarning.Store(true)
+				}
+				return "NULL", nil
+			}
+			return Tag(s) + "::JSON", nil
 		case []byte:
 			return Tag(string(p.Value.([]byte))) + "::JSON", nil
 		case int, int32, int64:
@@ -178,6 +206,8 @@ func ToSql(p Param) (string, error) {
 	case Datetime, Timestamp:
 		//return fmt.Sprintf("'%s'", p.Value.(time.Time)), nil
 		return Tag(fmt.Sprintf("%s", p.Value.(time.Time).Format("2006-01-02 15:04:05.00"))) + "::TIMESTAMP", nil
+	case NULL:
+		return "NULL", nil
 	}
 	return "nope", fmt.Errorf("no converstion to sql for %v", p)
 }

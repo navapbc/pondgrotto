@@ -102,7 +102,7 @@ func (g *Grotto) Close() error {
 		return true
 	})
 
-	slog.Debug("closing the quack connection")
+	slog.Debug("closing the grotto quack connection")
 	// Is it possible to be here with a null quacker?
 	if g.q != nil {
 		g.q.Close()

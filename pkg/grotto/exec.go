@@ -11,7 +11,7 @@ import (
 func (lake *Lake) Exec(stmt string, ps ...params.Param) (sql.Result, error) {
 	subst, err := params.Subst(stmt, ps...)
 	if err != nil {
-		slog.Error("subst error", "err", err.Error())
+		slog.Error("subst error", "stmt", stmt, "ps", ps, "err", err.Error())
 		return nil, err
 	}
 	slog.Debug("exec to execute", "lake", lake.Name(), "stmt", stmt, "ps", ps)

@@ -149,6 +149,7 @@ func (lake *Lake) Detach() error {
 
 	// Then, we disconnect from the remote Quack server
 	// This stops routing all SQL to the remote.
+	slog.Debug("Disconnecting.")
 	_, err = lake.db.Exec("DISCONNECT")
 	if err != nil {
 		return err
@@ -161,6 +162,8 @@ func (lake *Lake) Detach() error {
 	if err != nil {
 		return err
 	}
+
+	slog.Debug("Detaching from quack")
 	slog.Debug("detach from quack server statement", "stmt", stmt)
 	_, err = lake.db.Exec(stmt)
 	if err != nil {
