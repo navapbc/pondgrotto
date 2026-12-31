@@ -80,7 +80,9 @@ func (lake *Lake) Attach() error {
 	if err != nil {
 		return err
 	}
+
 	slog.Debug("attach quack statement", "stmt", stmt)
+
 	_, err = lake.db.Exec(stmt)
 	if err != nil {
 		return err

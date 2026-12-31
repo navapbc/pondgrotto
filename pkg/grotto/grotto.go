@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log/slog"
 	"path"
-	"slices"
 	"sync"
 
 	"github.com/navapbc/pondgrotto/pkg/quack"
@@ -23,38 +22,31 @@ func Open(cfg GrottoConfig) (*Grotto, error) {
 	// This means I can have multiple Grottos on a given host.
 	// They will all point to the same quack instance/server.
 	g := &Grotto{}
-	// Begin by configuring if we are asking for a local or remote quack intance.
-	if slices.Contains([]string{"localhost", "127.0.0.1"}, cfg.Quack.Host) {
-		g.local = true
-	} else {
-		g.local = false
-	}
 
 	// TODO: validate the values here.
 	// Don't trust the user.
 	// Make sure we have good values for all of th quack config
 	// on top of the inbuilt validation.
 
-	if g.local {
+	slog.Debug("config", "quack", cfg.Quack)
+
+	if cfg.Quack.Serve {
 		q, err := quack.Open(cfg.Quack)
 		if err != nil {
-			// TODO: Possibly also not part of production
-			// The library should definitely not create directories.
-			// That is up to the user to provide/create/manage.
-			// os.MkdirAll(cfg.CatalogDirectory, 0755)
-			// os.MkdirAll(cfg.DataDirectory, 0755)
 			return nil, err
 		}
+		slog.Debug("quack opened")
 		g.q = q
 	} else {
-		// We'll be talking to a remote quack instance.
-		// Do not configure a local instance, and set the reference
-		// to nil.
+		// We are not running a server, but are instead talking
+		// to a remote instance. Leave the quack config as partial,
+		// as we still need the host/port for connection.
 		g.q = nil
 	}
 
 	g.cfg = cfg
 
+	slog.Debug("grotto built", "cfg", g.cfg)
 	return g, nil
 }
 

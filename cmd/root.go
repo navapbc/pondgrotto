@@ -51,11 +51,14 @@ via Quack, intended for use as a stand-alone service.
 			Port:       port,
 			Token:      token,
 			DisableSSL: viper.GetBool("ssl.disable"),
+			Serve:      viper.GetBool("serve"),
+			// DataDirectory:    viper.GetString("dir.data"),
+			// CatalogDirectory: viper.GetString("dir.catalog"),
 		}
 		pond := grotto.GrottoConfig{
-			Quack:            quacker,
-			CatalogDirectory: viper.GetString("dir.data"),
-			DataDirectory:    viper.GetString("dir.catalog"),
+			Quack: quacker,
+			// CatalogDirectory: viper.GetString("dir.data"),
+			// DataDirectory:    viper.GetString("dir.catalog"),
 		}
 
 		g, err := grotto.Open(pond)
@@ -91,7 +94,7 @@ func init() {
 
 func config(cmd *cobra.Command) error {
 	// Defaults set here are overridden by env vars
-	viper.SetDefault("log.level", "info")
+	viper.SetDefault("log.level", "error")
 	viper.SetEnvPrefix("PONDGROTTO")
 	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	viper.AutomaticEnv()

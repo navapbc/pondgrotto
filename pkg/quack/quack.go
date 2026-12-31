@@ -62,6 +62,18 @@ func Open(cfg Config) (*Quack, error) {
 		}
 		q.db = db
 
+		// Possibly enable logging within the DuckDB engine
+		err = duckdbLogging(q)
+		if err != nil {
+			return nil, err
+		}
+
+		// Load the ducklake extension
+		err = duckdbExtensions(q)
+		if err != nil {
+			return nil, err
+		}
+
 		// Context for all quack server calls
 		// Lets me cancel things as part of Close()
 		ctx, cancel := context.WithCancel(context.Background())
@@ -92,12 +104,10 @@ func Open(cfg Config) (*Quack, error) {
 		if err != nil {
 			return nil, err
 		}
-		_, err = q.db.ExecContext(ctx, stmt)
-		if err != nil {
-			return nil, err
-		}
 
-		err = duckdbLogging(ctx, q)
+		slog.Debug("quack_start", "stmt", stmt)
+
+		_, err = q.db.Exec(stmt)
 		if err != nil {
 			return nil, err
 		}
@@ -114,7 +124,7 @@ const quack_logging_stmt = `
 CALL enable_logging(level = '{{level}}', storage = 'stdout');
 `
 
-func duckdbLogging(ctx context.Context, q *Quack) error {
+func duckdbLogging(q *Quack) error {
 	level := viper.GetString("log.level")
 	if slices.Contains([]string{"error", "warn", "info", "debug", "trace"}, level) {
 		stmt, err := params.Subst(quack_logging_stmt,
@@ -123,10 +133,27 @@ func duckdbLogging(ctx context.Context, q *Quack) error {
 		if err != nil {
 			return err
 		}
-		_, err = q.db.ExecContext(ctx, stmt)
+		_, err = q.db.Exec(stmt)
 		if err != nil {
 			return err
 		}
+
+		slog.Debug("quack db logging enabled", "stmt", stmt, "level", level)
+	}
+	return nil
+}
+
+func duckdbExtensions(q *Quack) error {
+	extensionsPath := viper.GetString("path.extensions")
+	stmt, err := params.Subst(`LOAD '{{extensionsPath}}/ducklake.duckdb_extension';`,
+		params.Param{Name: "extensionsPath", Type: params.String, Value: extensionsPath},
+	)
+	if err != nil {
+		return err
+	}
+	_, err = q.db.Exec(stmt)
+	if err != nil {
+		return err
 	}
 	return nil
 }
@@ -142,7 +169,7 @@ func (q *Quack) Close() {
 	if err != nil {
 		slog.Error("could not substitute host in quack stop command")
 	}
-	_, err = q.db.ExecContext(q.ctx, stmt)
+	_, err = q.db.Exec(stmt)
 	if err != nil {
 		slog.Error("could not stop quack server", "error", err.Error())
 	}
@@ -151,8 +178,12 @@ func (q *Quack) Close() {
 	// to resource leaks/things left on the stack. Unit tests
 	// cover this, and make sure that no resources are leaked on multiple
 	// open/close cycles.
-	q.cancel()
-	q.db.Close()
+	if q.cancel != nil {
+		q.cancel()
+	}
+	if q.db != nil {
+		q.db.Close()
+	}
 	q.db = nil
 	q.isQuacking = false
 	quacking.Store(false)

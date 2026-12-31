@@ -42,7 +42,22 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 # The run stage
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023.12.20261112.0-minimal AS prod
-RUN dnf install -y jq shadow-utils
+RUN dnf install -y jq shadow-utils gzip
+
+
+# Install DuckDB extensions at build time
+
+WORKDIR /extensions
+# Statically installing the DuckDB extensions for DuckLake into the container.
+# This way, at runtime, we're not reaching out for a library.
+# H/T https://docs.axoniq.io/insights-server-reference/v1.3/operations/offline-duckdb-extensions/
+ARG VERSION="v2.0.1"
+ARG PLATFORM="linux_arm64"
+# RUN mkdir -p /extensions/${VERSION}/${PLATFORM}/
+# WORKDIR /extensions/${VERSION}/${PLATFORM}/
+WORKDIR /extensions
+ADD --chown=1000:1000 https://extensions.duckdb.org/${VERSION}/${PLATFORM}/ducklake.duckdb_extension.gz .
+RUN gunzip ducklake.duckdb_extension.gz
 
 WORKDIR /app
 COPY --from=builder /app/pondgrotto .
@@ -53,5 +68,6 @@ RUN chmod 755 ./pondgrotto && \
     adduser -g 1000 -u 1000 ren
 
 USER ren
+
 
 ENTRYPOINT ["/app/pondgrotto"]
