@@ -164,6 +164,15 @@ CALL quack_stop('quack:{{host}}')
 `
 
 func (q *Quack) Close() {
+	// In some catestrophic situations, we never get to the point
+	// that the entire init happened. This is bad boot sequences, etc.
+	// most commonly found in local containerized testing.
+	// If the DB was never initialized, exit.
+	if q.db == nil {
+		q.isQuacking = false
+		quacking.Store(false)
+		return
+	}
 	stmt, err := params.Subst(quack_stop_stmt,
 		params.Param{Name: "host", Type: params.String, Value: q.cfg.Host},
 	)

@@ -69,8 +69,10 @@ via Quack, intended for use as a stand-alone service.
 
 		slog.Info("quacking", "host", pond.Quack.Host, "port", pond.Quack.Port)
 		<-ctx.Done()
-		g.Close()
 		stop()
+		if g != nil {
+			g.Close()
+		}
 	},
 }
 
