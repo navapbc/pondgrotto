@@ -5,7 +5,10 @@ package cmd
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"slices"
@@ -68,11 +71,18 @@ via Quack, intended for use as a stand-alone service.
 		}
 
 		slog.Info("quacking", "host", pond.Quack.Host, "port", pond.Quack.Port)
+
+		mux := http.NewServeMux()
+		mux.HandleFunc("/health", func(rw http.ResponseWriter, r *http.Request) { io.WriteString(rw, "quack") })
+		go http.ListenAndServe(fmt.Sprintf("%s:%d", host, pond.Quack.Port+1), mux)
+		slog.Info("healthcheck", "host", pond.Quack.Host, "port", pond.Quack.Port+1)
+
 		<-ctx.Done()
 		stop()
 		if g != nil {
 			g.Close()
 		}
+
 	},
 }
 
