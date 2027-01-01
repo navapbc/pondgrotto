@@ -10,18 +10,14 @@ import (
 // Parameters needed for setting up a lake.
 type GrottoConfig struct {
 	Quack            quack.Config
-	Persistent       bool
 	CatalogDirectory string
 	DataDirectory    string
 	Logger           *slog.Logger
 }
 
 type LakeConfig struct {
-	Quack quack.Config
-	Name  string
-	// Host             string
-	// Token            string
-	// Port             int
+	Quack            quack.Config
+	Name             string
 	CatalogDirectory string
 	DataDirectory    string
 }
