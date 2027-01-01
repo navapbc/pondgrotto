@@ -77,6 +77,12 @@ func Validate(p Param) (bool, error) {
 		}
 	case String:
 		_, ok := p.Value.(string)
+		if !ok {
+			// Null for strings will become "" in practice
+			if p.Value == nil {
+				return true, nil
+			}
+		}
 		return ok, nil
 	case JSON:
 		switch p.Value.(type) {
@@ -96,9 +102,7 @@ func Validate(p Param) (bool, error) {
 			if s == "" {
 				// The empty string is not valid JSON
 				// https://stackoverflow.com/questions/30621802/why-does-json-parse-fail-with-the-empty-string
-				// For now, we're going to silently convert this here and in toSql
-				// return false, fmt.Errorf(`empty string is not valid JSON; rewrite to '""'`)
-				s = `""`
+				return true, nil
 			}
 			isValid := json.Valid([]byte(s))
 			if !isValid {
@@ -113,7 +117,7 @@ func Validate(p Param) (bool, error) {
 			return true, nil
 		case map[string]any:
 			return true, nil
-		case []any:
+		case []interface{}:
 			return true, nil
 		default:
 			slog.Error("JSON validation", "name", p.Name, "value", p.Value, "type", fmt.Sprintf("%T", p.Value))
@@ -149,6 +153,9 @@ func ToSql(p Param) (string, error) {
 	case Int64:
 		return fmt.Sprintf("%d", p.Value), nil
 	case String:
+		if p.Value == nil {
+			return Tag(""), nil
+		}
 		// We want the quotes; e.g. $$"hi"$$
 		return fmt.Sprintf("%s", Tag(p.Value.(string))), nil
 	case JSON:
@@ -160,7 +167,7 @@ func ToSql(p Param) (string, error) {
 			if s == "" {
 				// The empty string is not valid JSON.
 				// Either we rewrite it to double-quotes, or we interpret it as NULL.
-				// Either way is bad.
+				// Either way is bad. Here, we're going to convert it to NULL.
 				if !nullWarning.Load() {
 					slog.Warn("interpreting empty string as NULL in JSON->SQL conversion; this warning is only given once")
 					nullWarning.Store(true)
@@ -220,7 +227,7 @@ func Subst(theSql string, params ...Param) (string, error) {
 			return "", err
 		}
 		if !ok {
-			return "", fmt.Errorf("could not validate %v %q %s", p.Type, p.Value, err)
+			return "", fmt.Errorf("could not validate %v %q %T %s", p.Type, p.Value, p.Value, err)
 		}
 	}
 	// Do quoted locations first; these will be : (colon) prefixed.
